@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="64" y1="32" x2="448" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1A3152" />
+      <stop offset="100%" stop-color="#0F1C33" />
+    </linearGradient>
+    <radialGradient id="ambientGlow" cx="256" cy="256" r="196" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.16" />
+      <stop offset="65%" stop-color="#1D4ED8" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#0F1C33" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="hearthWall" x1="256" y1="178" x2="256" y2="318" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.42" />
+      <stop offset="100%" stop-color="#D97706" stop-opacity="0.22" />
+    </linearGradient>
+    <radialGradient id="hearthAura" cx="256" cy="268" r="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE68A" stop-opacity="0.55" />
+      <stop offset="60%" stop-color="#F59E0B" stop-opacity="0.18" />
+      <stop offset="100%" stop-color="#D97706" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="hearthSpark" cx="256" cy="264" r="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFBEB" />
+      <stop offset="65%" stop-color="#FCD34D" />
+      <stop offset="100%" stop-color="#F59E0B" />
+    </radialGradient>
+  </defs>
+
+  <rect x="24" y="24" width="464" height="464" rx="108" fill="url(#bgGrad)" />
+  <rect x="24" y="24" width="464" height="464" rx="108" fill="url(#ambientGlow)" />
+  <rect x="28" y="28" width="456" height="456" rx="104" fill="none" stroke="#93C5FD" stroke-opacity="0.24" stroke-width="2" />
+
+  <g fill="none">
+    <polygon points="256,100 412,256 256,412 100,256" stroke="#7DD3FC" stroke-opacity="0.14" stroke-width="1.5" />
+    <polygon points="366.3,145.7 366.3,366.3 145.7,366.3 145.7,145.7" stroke="#7DD3FC" stroke-opacity="0.14" stroke-width="1.5" />
+    <polygon points="256,100 366.3,145.7 412,256 366.3,366.3 256,412 145.7,366.3 100,256 145.7,145.7" stroke="#7DD3FC" stroke-opacity="0.28" stroke-width="2" />
+    <circle cx="256" cy="256" r="156" stroke="#7DD3FC" stroke-opacity="0.30" stroke-width="2.5" />
+    <circle cx="256" cy="256" r="102" stroke="#7DD3FC" stroke-opacity="0.48" stroke-width="2" />
+  </g>
+
+  <g>
+    <circle cx="256" cy="100" r="16" fill="#7DD3FC" fill-opacity="0.18" />
+    <circle cx="256" cy="100" r="10" fill="#BAE6FD" />
+
+    <circle cx="366.3" cy="145.7" r="16" fill="#7DD3FC" fill-opacity="0.18" />
+    <circle cx="366.3" cy="145.7" r="10" fill="#BAE6FD" />
+
+    <circle cx="412" cy="256" r="16" fill="#7DD3FC" fill-opacity="0.18" />
+    <circle cx="412" cy="256" r="10" fill="#BAE6FD" />
+
+    <circle cx="366.3" cy="366.3" r="16" fill="#7DD3FC" fill-opacity="0.18" />
+    <circle cx="366.3" cy="366.3" r="10" fill="#BAE6FD" />
+
+    <circle cx="256" cy="412" r="16" fill="#7DD3FC" fill-opacity="0.18" />
+    <circle cx="256" cy="412" r="10" fill="#BAE6FD" />
+
+    <circle cx="145.7" cy="366.3" r="16" fill="#7DD3FC" fill-opacity="0.18" />
+    <circle cx="145.7" cy="366.3" r="10" fill="#BAE6FD" />
+
+    <circle cx="100" cy="256" r="16" fill="#7DD3FC" fill-opacity="0.18" />
+    <circle cx="100" cy="256" r="10" fill="#BAE6FD" />
+
+    <circle cx="145.7" cy="145.7" r="16" fill="#7DD3FC" fill-opacity="0.18" />
+    <circle cx="145.7" cy="145.7" r="10" fill="#BAE6FD" />
+  </g>
+
+  <g>
+    <path d="M256 178 L324 236 L306 236 L306 318 L206 318 L206 236 L188 236 Z" fill="url(#hearthWall)" stroke="#FDE68A" stroke-width="4" stroke-linejoin="round" />
+    <circle cx="256" cy="268" r="42" fill="url(#hearthAura)" />
+    <circle cx="256" cy="268" r="24" fill="url(#hearthSpark)" />
+  </g>
+</svg>

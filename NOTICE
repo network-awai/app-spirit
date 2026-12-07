@@ -12,3 +12,12 @@ included in LICENSES/Apache-2.0.txt.
 The released tree excludes the self-regulation XMILE port and its
 predictions, the combined research context document, the RIPO bridge
 seed record, and the XMILE hypothesis seed record.
+
+Official app icon provenance:
+src-tauri/icons/icon.svg and src-tauri/icons/icon.png (512x512 8-bit RGBA PNG)
+are newly authored original geometric vector artwork created for Awai Spirit
+(network.awai.spirit) for Awai Network LLC without third-party assets, stock
+graphics, external fonts, generative AI model weights, or private upstream
+materials. src-tauri/icons/icon.png is deterministically rendered from
+src-tauri/icons/icon.svg via scripts/build-icon.mts (rsvg-convert + magick)
+and is distributed by Awai Network LLC under AGPL-3.0-or-later (see LICENSE).

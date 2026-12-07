@@ -1,0 +1,45 @@
+{
+  "schema": "awai.desktop.standard-apps.proposal.v1",
+  "targetRepo": "network-awai/awai-os",
+  "sourceRepo": "network-awai/app-spirit",
+  "appId": "spirit",
+  "identifier": "network.awai.spirit",
+  "javaStandardAppClass": "AwaiStandardSpirit",
+  "distributionStatus": "hold-pending-host-store-and-qa-verification",
+  "twoLayerArchitecture": {
+    "hostShell": "desktop-tauri (tauri 3.0.0-alpha.6)",
+    "guestRuntimeProfile": "restricted-wasm-v1",
+    "kotobaRuntimeContract": "KOTOBA-159 / AWAI-4003",
+    "loopbackPolicy": "yataverse.osdk.loopback.metadata-and-non-personal-audit-only",
+    "loopbackAllowedObjectTypes": [
+      "SpiritResearchStage",
+      "SpiritResearchHypothesis",
+      "WellbecomingDimension",
+      "SpiritAuditRecord(deviceOnlyFlag===false,non-personal-action-only)"
+    ],
+    "loopbackAllowedActions": [
+      "upsert-research-stage",
+      "upsert-research-hypothesis",
+      "record-spirit-audit(deviceOnlyFlag===false,non-personal-action-only)"
+    ],
+    "g8ExportValidationBoundary": "validate-wellbecoming-export runs strictly on-device and is blocked fail-closed on loopback in TS and Rust",
+    "pendingVerification": [
+      "restricted-wasm-v1 guest artifact & AWAI-4003 / KOTOBA-159 host acceptance",
+      "Awai Host Semantic View round-trip (fetch, action, status notification)",
+      "Store listing metadata, signed catalog acceptance, and Tauri bundle.active packaging",
+      "Vite/Cargo/Android APK build and Tauri WebView keyboard/IME/screen-reader QA"
+    ]
+  },
+  "ontology": {
+    "rid": "ri.ontology.yataverse.ontology.spirit",
+    "objectTypeCount": 12,
+    "linkTypeCount": 14,
+    "actionTypeCount": 15,
+    "sha256": {
+      "axiomsMts": "27fb71fe3e10dfd99017a90a534abfdd7f44a4c83107e6fdaf58036dac4fb3cf",
+      "ontologyMts": "e1d68312e88d38c90d9a13031896a8699eec98675997c8f0b3fdab7d1a9c38a1",
+      "ontologyJson": "9da438dac9beaad9092c582fd18ad4b787710d0a84008aba0541649bd722caa4"
+    }
+  },
+  "stagingNote": "Do NOT mutate /Volumes/261201/awai-orca-workspace/repos/network-awai/awai-os while Aozora PR #634 is in flight. Awai OS bot stages AwaiStandardSpirit after PR #634 settles."
+}

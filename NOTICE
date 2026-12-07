@@ -1,0 +1,14 @@
+Awai Spirit
+Copyright Awai Network LLC
+
+Awai Network LLC releases Awai Spirit under AGPL-3.0-or-later.
+See LICENSE for the license terms.
+
+src/lib/wellbecoming-core.ts is a modified TypeScript port of
+network-awai/awai-os/dapps/wellbecoming/src/wellbecoming/core.cljc.
+The upstream source is licensed under Apache-2.0. Its license text is
+included in LICENSES/Apache-2.0.txt.
+
+The released tree excludes the self-regulation XMILE port and its
+predictions, the combined research context document, the RIPO bridge
+seed record, and the XMILE hypothesis seed record.

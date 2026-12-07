@@ -1,0 +1,9 @@
+{
+  "identifier": "spirit-local",
+  "description": "Main window may invoke only Awai Spirit OSDK loopback proxy (metadata/export only) and host status. Zero external network, filesystem, or shell access.",
+  "windows": ["main"],
+  "permissions": [
+    "allow-spirit-osdk-request",
+    "allow-spirit-host-status"
+  ]
+}

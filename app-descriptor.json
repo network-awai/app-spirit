@@ -1,0 +1,19 @@
+{
+  "schema": "kotoba.app.client-runtime.v1",
+  "target": "desktop-tauri",
+  "profile": "restricted-wasm-v1",
+  "appId": "spirit",
+  "identifier": "network.awai.spirit",
+  "entry": "index.html",
+  "ontologyRid": "ri.ontology.yataverse.ontology.spirit",
+  "privacyPolicy": "device-only-no-egress-for-personal-types",
+  "epistemicPolicy": "non-diagnostic-self-referenced-g3-g8-g10",
+  "local-state": {
+    "adapter": "tauri-json-store",
+    "schema": "awai.spirit.local.v1",
+    "version": 1
+  },
+  "operations": [
+    "yataverse.osdk.loopback.metadata-and-non-personal-audit-only"
+  ]
+}

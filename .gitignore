@@ -1,0 +1,8 @@
+node_modules/
+dist/
+src-tauri/target/
+.sdk-*
+*.encrypted.json
+*.session.json
+private-data/
+.DS_Store

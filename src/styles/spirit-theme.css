@@ -1,0 +1,411 @@
+/* Awai Spirit Design System over Palantir @osdk/react-components
+ * Deterministic CSS @layer order, isolated portal context, light/dark tokens,
+ * WCAG AA contrast/focus/motion, >= 44px/48px pointer floor, clean OSDK-only tokens.
+ */
+@layer osdk.components, itonami.brand;
+
+@import "@osdk/react-components/styles.css" layer(osdk.components);
+
+#root,
+.itonami-osdk-root {
+  isolation: isolate;
+}
+
+@layer itonami.brand {
+  :root {
+    --itonami-bg-paper: #ffffff;
+    --itonami-bg-surface: #f4f7f9;
+    --itonami-bg-surface-elevated: #ffffff;
+    --itonami-bg-surface-hover: #e6eef4;
+    --itonami-bg-surface-active: #d4e3ed;
+    --itonami-fg-primary: #0f1e2e;
+    --itonami-fg-muted: #43576b;
+    --itonami-border-default: #c2d1de;
+    --itonami-border-strong: #536b82;
+    --itonami-border-focus: #0b5fff;
+    --itonami-intent-primary: #0f6b64;
+    --itonami-intent-primary-hover: #0a514c;
+    --itonami-intent-info: #0b5fff;
+    --itonami-intent-info-bg: #eef4ff;
+    --itonami-intent-warn: #92400e;
+    --itonami-intent-warn-bg: #fffbeb;
+    --itonami-intent-danger: #b42318;
+    --itonami-intent-danger-bg: #fef3f2;
+    --itonami-intent-success: #0f6b4b;
+    --itonami-intent-success-bg: #ecfdf3;
+    --itonami-font-sans: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+    --itonami-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --itonami-tap-target-min: 44px;
+    --itonami-focus-ring: 3px solid var(--itonami-border-focus);
+    --itonami-radius-sm: 6px;
+    --itonami-radius-md: 10px;
+    --itonami-transition-fast: 120ms;
+
+    --osdk-surface-layer-primary: var(--itonami-bg-paper);
+    --osdk-surface-border-radius: var(--itonami-radius-sm);
+    --osdk-surface-border-color-default: var(--itonami-border-default);
+    --osdk-surface-border-color-strong: var(--itonami-border-strong);
+    --osdk-surface-background-color-default-rest: var(--itonami-bg-surface);
+    --osdk-surface-background-color-default-hover: var(--itonami-bg-surface-hover);
+    --osdk-surface-background-color-default-active: var(--itonami-bg-surface-active);
+    --osdk-surface-background-color-danger-rest: var(--itonami-intent-danger-bg);
+    --osdk-typography-family-default: var(--itonami-font-sans);
+    --osdk-typography-color-default-rest: var(--itonami-fg-primary);
+    --osdk-typography-color-muted: var(--itonami-fg-muted);
+    --osdk-typography-color-primary-rest: var(--itonami-intent-primary);
+    --osdk-typography-color-danger-rest: var(--itonami-intent-danger);
+    --osdk-table-header-bg: var(--itonami-bg-surface);
+    --osdk-form-control-min-height: var(--itonami-tap-target-min);
+  }
+
+  [data-bp-color-scheme="dark"] {
+    --itonami-bg-paper: #0c131b;
+    --itonami-bg-surface: #131f2c;
+    --itonami-bg-surface-elevated: #192838;
+    --itonami-bg-surface-hover: #213447;
+    --itonami-bg-surface-active: #2a4259;
+    --itonami-fg-primary: #f1f5f9;
+    --itonami-fg-muted: #a3b6c7;
+    --itonami-border-default: #2d4357;
+    --itonami-border-strong: #617d96;
+    --itonami-border-focus: #60a5fa;
+    --itonami-intent-primary: #2dd4bf;
+    --itonami-intent-primary-hover: #5eead4;
+    --itonami-intent-info: #60a5fa;
+    --itonami-intent-info-bg: #17253d;
+    --itonami-intent-warn: #fbbf24;
+    --itonami-intent-warn-bg: #332509;
+    --itonami-intent-danger: #f87171;
+    --itonami-intent-danger-bg: #3b1414;
+    --itonami-intent-success: #34d399;
+    --itonami-intent-success-bg: #103224;
+  }
+
+  @media (pointer: coarse) {
+    :root {
+      --itonami-tap-target-min: 48px;
+    }
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--itonami-bg-paper);
+    color: var(--itonami-fg-primary);
+    font-family: var(--itonami-font-sans);
+  }
+
+  .itonami-osdk-root {
+    min-block-size: 100vh;
+    background-color: var(--itonami-bg-paper);
+    color: var(--itonami-fg-primary);
+    font-family: var(--itonami-font-sans);
+    line-height: 1.55;
+  }
+
+  .itonami-osdk-root :where(button, a, input, select, textarea, [tabindex]):focus-visible {
+    outline: var(--itonami-focus-ring);
+    outline-offset: 2px;
+  }
+
+  .itonami-skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    padding: 0.75rem 1rem;
+    background: var(--itonami-intent-primary);
+    color: #ffffff;
+    z-index: 200;
+    text-decoration: none;
+    border-radius: var(--itonami-radius-sm);
+  }
+
+  .itonami-skip-link:focus {
+    left: 1rem;
+    top: 1rem;
+  }
+
+  .spirit-shell {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  .spirit-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    padding: 1.25rem;
+    border: 1px solid var(--itonami-border-default);
+    border-radius: var(--itonami-radius-md);
+    background: var(--itonami-bg-surface);
+  }
+
+  .spirit-header h1 {
+    margin: 0 0 0.25rem 0;
+    font-size: 1.45rem;
+  }
+
+  .spirit-subtitle {
+    margin: 0;
+    color: var(--itonami-fg-muted);
+    font-size: 0.92rem;
+  }
+
+  .spirit-meta-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+  }
+
+  .spirit-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    border: 1px solid var(--itonami-border-default);
+    background: var(--itonami-bg-paper);
+  }
+
+  .spirit-badge-info {
+    background: var(--itonami-intent-info-bg);
+    color: var(--itonami-intent-info);
+    border-color: var(--itonami-intent-info);
+  }
+
+  .spirit-badge-success {
+    background: var(--itonami-intent-success-bg);
+    color: var(--itonami-intent-success);
+    border-color: var(--itonami-intent-success);
+  }
+
+  .spirit-badge-warn {
+    background: var(--itonami-intent-warn-bg);
+    color: var(--itonami-intent-warn);
+    border-color: var(--itonami-intent-warn);
+  }
+
+  .spirit-badge-danger {
+    background: var(--itonami-intent-danger-bg);
+    color: var(--itonami-intent-danger);
+    border-color: var(--itonami-intent-danger);
+  }
+
+  .spirit-tablist {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    border-bottom: 2px solid var(--itonami-border-default);
+    padding-bottom: 0.5rem;
+  }
+
+  .spirit-tab {
+    min-height: var(--itonami-tap-target-min);
+    padding: 0.55rem 1rem;
+    border: 1px solid var(--itonami-border-default);
+    border-radius: var(--itonami-radius-sm);
+    background: var(--itonami-bg-surface);
+    color: var(--itonami-fg-primary);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color var(--itonami-transition-fast) ease;
+  }
+
+  .spirit-tab:hover {
+    background: var(--itonami-bg-surface-hover);
+  }
+
+  .spirit-tab[aria-selected="true"] {
+    background: var(--itonami-intent-primary);
+    color: #ffffff;
+    border-color: var(--itonami-intent-primary);
+  }
+
+  .spirit-btn {
+    min-height: var(--itonami-tap-target-min);
+    min-width: var(--itonami-tap-target-min);
+    padding: 0.5rem 1rem;
+    border-radius: var(--itonami-radius-sm);
+    border: 1px solid var(--itonami-border-strong);
+    background: var(--itonami-bg-paper);
+    color: var(--itonami-fg-primary);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .spirit-btn:hover:not(:disabled) {
+    background: var(--itonami-bg-surface-hover);
+  }
+
+  .spirit-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .spirit-btn-primary {
+    background: var(--itonami-intent-primary);
+    border-color: var(--itonami-intent-primary);
+    color: #ffffff;
+  }
+
+  .spirit-btn-primary:hover:not(:disabled) {
+    background: var(--itonami-intent-primary-hover);
+  }
+
+  .spirit-btn-danger {
+    background: var(--itonami-intent-danger);
+    border-color: var(--itonami-intent-danger);
+    color: #ffffff;
+  }
+
+  .spirit-input,
+  .spirit-select {
+    min-height: var(--itonami-tap-target-min);
+    padding: 0.45rem 0.75rem;
+    border: 1px solid var(--itonami-border-strong);
+    border-radius: var(--itonami-radius-sm);
+    background: var(--itonami-bg-paper);
+    color: var(--itonami-fg-primary);
+    font-size: 0.95rem;
+  }
+
+  .spirit-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1rem;
+  }
+
+  .spirit-card {
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--itonami-border-default);
+    border-radius: var(--itonami-radius-md);
+    background: var(--itonami-bg-surface-elevated);
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+
+  .spirit-card h2,
+  .spirit-card h3 {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+
+  .spirit-banner {
+    padding: 0.85rem 1rem;
+    border-radius: var(--itonami-radius-sm);
+    border-left: 4px solid var(--itonami-intent-info);
+    background: var(--itonami-intent-info-bg);
+  }
+
+  .spirit-banner-warn {
+    border-left-color: var(--itonami-intent-warn);
+    background: var(--itonami-intent-warn-bg);
+  }
+
+  .spirit-table-wrap {
+    overflow-x: auto;
+  }
+
+  .spirit-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+
+  .spirit-table th,
+  .spirit-table td {
+    padding: 0.6rem 0.75rem;
+    border-bottom: 1px solid var(--itonami-border-default);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .spirit-table th {
+    background: var(--itonami-bg-surface);
+    font-weight: 700;
+  }
+
+  .spirit-mono {
+    font-family: var(--itonami-font-mono);
+    font-size: 0.84rem;
+  }
+
+  .spirit-action-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: flex-end;
+  }
+
+  .spirit-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  .spirit-alert {
+    padding: 0.75rem 1rem;
+    border-radius: var(--itonami-radius-sm);
+    border: 1px solid var(--itonami-intent-danger);
+    background: var(--itonami-intent-danger-bg);
+    color: var(--itonami-intent-danger);
+  }
+
+  .spirit-status {
+    padding: 0.7rem 1rem;
+    border-radius: var(--itonami-radius-sm);
+    border: 1px solid var(--itonami-intent-success);
+    background: var(--itonami-intent-success-bg);
+    color: var(--itonami-intent-success);
+  }
+
+  .spirit-dialog-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 18, 28, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    z-index: 300;
+  }
+
+  .spirit-dialog {
+    max-width: 540px;
+    width: 100%;
+    padding: 1.25rem;
+    border-radius: var(--itonami-radius-md);
+    border: 1px solid var(--itonami-border-strong);
+    background: var(--itonami-bg-paper);
+    color: var(--itonami-fg-primary);
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+  }
+
+  .spirit-canvas-box {
+    border: 1px solid var(--itonami-border-default);
+    border-radius: var(--itonami-radius-md);
+    background: var(--itonami-bg-surface);
+    padding: 0.75rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+}

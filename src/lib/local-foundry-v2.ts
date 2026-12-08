@@ -1135,11 +1135,22 @@ export class LocalFoundryV2Engine {
         const apiName = prop.apiName ?? propKey;
         properties[apiName] = {
           displayName: prop.displayMetadata?.displayName ?? apiName,
+          rid: `ri.ontology.main.property.${objectType}.${apiName}`,
+          status: { type: "active" },
+          visibility: "NORMAL",
           dataType: { type: prop.type?.type ?? "string" },
+          typeClasses: [],
         };
       }
       if (!properties[pk]) {
-        properties[pk] = { displayName: pk, dataType: { type: "string" } };
+        properties[pk] = {
+          displayName: pk,
+          rid: `ri.ontology.main.property.${objectType}.${pk}`,
+          status: { type: "active" },
+          visibility: "NORMAL",
+          dataType: { type: "string" },
+          typeClasses: [],
+        };
       }
       return {
         status: 200,
@@ -1249,12 +1260,15 @@ export class LocalFoundryV2Engine {
         };
       }
 
+      const isCreate = CREATE_ACTIONS.has(canonical);
       const applied = await this.applyMutation(canonical, params);
+      let recordedAuditId: string | undefined;
       if (canonical !== "record-spirit-audit") {
         const opId = String(params.operationId ?? this.nextId("op"));
         const recordedAt = new Date().toISOString();
+        recordedAuditId = this.nextId("audit");
         this.tables.SpiritAuditRecord.unshift({
-          auditId: this.nextId("audit"),
+          auditId: recordedAuditId,
           actionApiName: canonical,
           targetObjectId: applied.targetId,
           actorKind: String(params.actorKind ?? "human"),
@@ -1272,6 +1286,25 @@ export class LocalFoundryV2Engine {
       }
       this.emitChange();
 
+      const editEntries: Array<{
+        type: "addObject" | "modifyObject";
+        primaryKey: string;
+        objectType: string;
+      }> = [
+        {
+          type: isCreate ? "addObject" : "modifyObject",
+          primaryKey: applied.targetId,
+          objectType: applied.targetType,
+        },
+      ];
+      if (recordedAuditId) {
+        editEntries.push({
+          type: "addObject",
+          primaryKey: recordedAuditId,
+          objectType: "SpiritAuditRecord",
+        });
+      }
+
       return {
         status: 200,
         body: {
@@ -1279,6 +1312,15 @@ export class LocalFoundryV2Engine {
             result: "VALID",
             submissionCriteria: [],
             parameters: {},
+          },
+          edits: {
+            type: "edits",
+            edits: editEntries,
+            addedObjectCount: (isCreate ? 1 : 0) + (recordedAuditId ? 1 : 0),
+            modifiedObjectsCount: isCreate ? 0 : 1,
+            deletedObjectsCount: 0,
+            addedLinksCount: 0,
+            deletedLinksCount: 0,
           },
         },
       };

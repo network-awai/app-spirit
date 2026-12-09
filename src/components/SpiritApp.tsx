@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useObservableClient, useOsdkAction, useOsdkObjects } from "@osdk/react";
 import { useOsdkTheme } from "@osdk/react-components/experimental/theme";
 import {
   DomesticPlace,
@@ -63,21 +64,6 @@ interface SpiritViewState {
   audits: Row[];
 }
 
-const EMPTY_STATE: SpiritViewState = {
-  stages: [],
-  hypotheses: [],
-  dimensions: [],
-  observations: [],
-  assessments: [],
-  nodes: [],
-  snapshots: [],
-  contexts: [],
-  places: [],
-  imprints: [],
-  resonances: [],
-  audits: [],
-};
-
 function extractValidationPreview(
   res: unknown,
   previewLines: string[],
@@ -115,11 +101,9 @@ export interface SpiritAppProps {
 
 export function SpiritApp({ bundle }: SpiritAppProps) {
   const { resolvedTheme, setTheme } = useOsdkTheme();
+  const observableClient = useObservableClient();
   const [tab, setTab] = useState<TabKey>("spirit");
-  const [data, setData] = useState<SpiritViewState>(EMPTY_STATE);
   const [routeState, setRouteState] = useState<SpiritRouteState>(bundle.getRouteState());
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Tab-local controlled form inputs
   const [sigmaInput, setSigmaInput] = useState("1.0");
@@ -141,61 +125,103 @@ export function SpiritApp({ bundle }: SpiritAppProps) {
     research: null,
   });
 
+  const stagesQuery = useOsdkObjects(SpiritResearchStage, { pageSize: 50 });
+  const hypothesesQuery = useOsdkObjects(SpiritResearchHypothesis, { pageSize: 50 });
+  const dimensionsQuery = useOsdkObjects(WellbecomingDimension, { pageSize: 50 });
+  const observationsQuery = useOsdkObjects(PersonalObservation, { pageSize: 200 });
+  const assessmentsQuery = useOsdkObjects(WellbecomingWindowAssessment, { pageSize: 50 });
+  const nodesQuery = useOsdkObjects(SpiritNode, { pageSize: 100 });
+  const snapshotsQuery = useOsdkObjects(SpiritManifoldSnapshot, { pageSize: 20 });
+  const contextsQuery = useOsdkObjects(WellbecomingAttunementContext, { pageSize: 50 });
+  const placesQuery = useOsdkObjects(DomesticPlace, { pageSize: 50 });
+  const imprintsQuery = useOsdkObjects(PlaceMemoryImprint, { pageSize: 100 });
+  const resonancesQuery = useOsdkObjects(PlaceResonanceLinkRecord, { pageSize: 50 });
+  const auditsQuery = useOsdkObjects(SpiritAuditRecord, { pageSize: 50 });
+
+  const computeSnapshotAct = useOsdkAction(computeSpiritManifoldSnapshot);
+  const upsertNodeAct = useOsdkAction(upsertSpiritNode);
+  const recordObsAct = useOsdkAction(recordPersonalObservation);
+  const computeAssessmentAct = useOsdkAction(computeWellbecomingAssessment);
+  const validateExportAct = useOsdkAction(validateWellbecomingExport);
+  const clearDeviceDataAct = useOsdkAction(clearDeviceOnlyPersonalData);
+  const updateContextStatusAct = useOsdkAction(updateAttunementContextStatus);
+  const proposeContextAct = useOsdkAction(proposeAttunementContext);
+  const registerPlaceAct = useOsdkAction(registerDomesticPlace);
+  const recordImprintAct = useOsdkAction(recordPlaceMemoryImprint);
+  const revisitImprintAct = useOsdkAction(revisitPlaceMemoryImprint);
+  const linkResonanceAct = useOsdkAction(linkPlaceSpiritResonance);
+
+  const data: SpiritViewState = useMemo(
+    () => ({
+      stages: (stagesQuery.data ?? []) as unknown as Row[],
+      hypotheses: (hypothesesQuery.data ?? []) as unknown as Row[],
+      dimensions: (dimensionsQuery.data ?? []) as unknown as Row[],
+      observations: (observationsQuery.data ?? []) as unknown as Row[],
+      assessments: (assessmentsQuery.data ?? []) as unknown as Row[],
+      nodes: (nodesQuery.data ?? []) as unknown as Row[],
+      snapshots: (snapshotsQuery.data ?? []) as unknown as Row[],
+      contexts: (contextsQuery.data ?? []) as unknown as Row[],
+      places: (placesQuery.data ?? []) as unknown as Row[],
+      imprints: (imprintsQuery.data ?? []) as unknown as Row[],
+      resonances: (resonancesQuery.data ?? []) as unknown as Row[],
+      audits: (auditsQuery.data ?? []) as unknown as Row[],
+    }),
+    [
+      stagesQuery.data,
+      hypothesesQuery.data,
+      dimensionsQuery.data,
+      observationsQuery.data,
+      assessmentsQuery.data,
+      nodesQuery.data,
+      snapshotsQuery.data,
+      contextsQuery.data,
+      placesQuery.data,
+      imprintsQuery.data,
+      resonancesQuery.data,
+      auditsQuery.data,
+    ],
+  );
+
+  const loading =
+    stagesQuery.isLoading ||
+    hypothesesQuery.isLoading ||
+    dimensionsQuery.isLoading ||
+    observationsQuery.isLoading ||
+    assessmentsQuery.isLoading ||
+    nodesQuery.isLoading ||
+    snapshotsQuery.isLoading ||
+    contextsQuery.isLoading ||
+    placesQuery.isLoading ||
+    imprintsQuery.isLoading ||
+    resonancesQuery.isLoading ||
+    auditsQuery.isLoading;
+
+  const firstQueryError =
+    stagesQuery.error ??
+    hypothesesQuery.error ??
+    dimensionsQuery.error ??
+    observationsQuery.error ??
+    assessmentsQuery.error ??
+    nodesQuery.error ??
+    snapshotsQuery.error ??
+    contextsQuery.error ??
+    placesQuery.error ??
+    imprintsQuery.error ??
+    resonancesQuery.error ??
+    auditsQuery.error;
+  const loadError = firstQueryError
+    ? firstQueryError instanceof Error
+      ? firstQueryError.message
+      : String(firstQueryError)
+    : null;
+
   const refreshAll = useCallback(async () => {
-    setLoadError(null);
-    try {
-      const [
-        stages,
-        hypotheses,
-        dimensions,
-        observations,
-        assessments,
-        nodes,
-        snapshots,
-        contexts,
-        places,
-        imprints,
-        resonances,
-        audits,
-      ] = await Promise.all([
-        bundle.client(SpiritResearchStage).fetchPage({ $pageSize: 50 }),
-        bundle.client(SpiritResearchHypothesis).fetchPage({ $pageSize: 50 }),
-        bundle.client(WellbecomingDimension).fetchPage({ $pageSize: 50 }),
-        bundle.client(PersonalObservation).fetchPage({ $pageSize: 200 }),
-        bundle.client(WellbecomingWindowAssessment).fetchPage({ $pageSize: 50 }),
-        bundle.client(SpiritNode).fetchPage({ $pageSize: 100 }),
-        bundle.client(SpiritManifoldSnapshot).fetchPage({ $pageSize: 20 }),
-        bundle.client(WellbecomingAttunementContext).fetchPage({ $pageSize: 50 }),
-        bundle.client(DomesticPlace).fetchPage({ $pageSize: 50 }),
-        bundle.client(PlaceMemoryImprint).fetchPage({ $pageSize: 100 }),
-        bundle.client(PlaceResonanceLinkRecord).fetchPage({ $pageSize: 50 }),
-        bundle.client(SpiritAuditRecord).fetchPage({ $pageSize: 50 }),
-      ]);
-      setData({
-        stages: stages.data as unknown as Row[],
-        hypotheses: hypotheses.data as unknown as Row[],
-        dimensions: dimensions.data as unknown as Row[],
-        observations: observations.data as unknown as Row[],
-        assessments: assessments.data as unknown as Row[],
-        nodes: nodes.data as unknown as Row[],
-        snapshots: snapshots.data as unknown as Row[],
-        contexts: contexts.data as unknown as Row[],
-        places: places.data as unknown as Row[],
-        imprints: imprints.data as unknown as Row[],
-        resonances: resonances.data as unknown as Row[],
-        audits: audits.data as unknown as Row[],
-      });
-    } catch (err) {
-      setLoadError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setLoading(false);
-    }
-  }, [bundle]);
+    await observableClient.invalidateAll();
+  }, [observableClient]);
 
   useEffect(() => {
-    void refreshAll();
     const unsubEngine = bundle.engine.subscribe(() => {
-      void refreshAll();
+      void observableClient.invalidateAll();
     });
     const unsubRoute = bundle.subscribeRoute(() => {
       setRouteState(bundle.getRouteState());
@@ -204,7 +230,7 @@ export function SpiritApp({ bundle }: SpiritAppProps) {
       unsubEngine();
       unsubRoute();
     };
-  }, [bundle, refreshAll]);
+  }, [bundle, observableClient]);
 
   function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, currentIdx: number) {
     let targetIdx: number | null = null;
@@ -365,9 +391,7 @@ export function SpiritApp({ bundle }: SpiritAppProps) {
                     computedAt: new Date().toISOString(),
                   })}
                   validateDryRun={async (params) => {
-                    const res = await bundle
-                      .client(computeSpiritManifoldSnapshot)
-                      .applyAction(params, { $validateOnly: true });
+                    const res = await computeSnapshotAct.validateAction(params as never);
                     return extractValidationPreview(res, [
                       `ノード数: ${data.nodes.length}`,
                       `sigmaUi: ${params.sigmaUi}`,
@@ -375,7 +399,7 @@ export function SpiritApp({ bundle }: SpiritAppProps) {
                     ]);
                   }}
                   applyAction={async (params) => {
-                    await bundle.client(computeSpiritManifoldSnapshot).applyAction(params);
+                    await computeSnapshotAct.applyAction(params as never);
                   }}
                   onCommitted={() => void refreshAll()}
                 />
@@ -425,9 +449,7 @@ export function SpiritApp({ bundle }: SpiritAppProps) {
                     updatedAt: new Date().toISOString(),
                   })}
                   validateDryRun={async (params) => {
-                    const res = await bundle
-                      .client(upsertSpiritNode)
-                      .applyAction(params, { $validateOnly: true });
+                    const res = await upsertNodeAct.validateAction(params as never);
                     return extractValidationPreview(res, [
                       `ノード: ${params.label}`,
                       `主感情軸: ${newNodeEmotion}`,
@@ -435,7 +457,7 @@ export function SpiritApp({ bundle }: SpiritAppProps) {
                     ]);
                   }}
                   applyAction={async (params) => {
-                    await bundle.client(upsertSpiritNode).applyAction(params);
+                    await upsertNodeAct.applyAction(params as never);
                   }}
                   onCommitted={() => void refreshAll()}
                 />
@@ -542,9 +564,7 @@ export function SpiritApp({ bundle }: SpiritAppProps) {
                     };
                   }}
                   validateDryRun={async (params) => {
-                    const res = await bundle
-                      .client(recordPersonalObservation)
-                      .applyAction(params, { $validateOnly: true });
+                    const res = await recordObsAct.validateAction(params as never);
                     return extractValidationPreview(res, [
                       `次元: ${params.dimensionId}`,
                       `値: ${params.valuePermille} permille (day ${params.dayIndex})`,
@@ -552,7 +572,7 @@ export function SpiritApp({ bundle }: SpiritAppProps) {
                     ]);
                   }}
                   applyAction={async (params) => {
-                    await bundle.client(recordPersonalObservation).applyAction(params);
+                    await recordObsAct.applyAction(params as never);
                   }}
                   onCommitted={() => void refreshAll()}
                 />
@@ -582,16 +602,14 @@ export function SpiritApp({ bundle }: SpiritAppProps) {
                     assessedAt: new Date().toISOString(),
                   })}
                   validateDryRun={async (params) => {
-                    const res = await bundle
-                      .client(computeWellbecomingAssessment)
-                      .applyAction(params, { $validateOnly: true });
+                    const res = await computeAssessmentAct.validateAction(params as never);
                     return extractValidationPreview(res, [
                       `対象観測件数: ${data.observations.length}`,
                       "ADR 2611071400 整数計算（worst-side 最小側方向 + ヒステリシス）を実行します。",
                     ]);
                   }}
                   applyAction={async (params) => {
-                    await bundle.client(computeWellbecomingAssessment).applyAction(params);
+                    await computeAssessmentAct.applyAction(params as never);
                   }}
                   onCommitted={() => void refreshAll()}
                 />
@@ -650,9 +668,7 @@ export function SpiritApp({ bundle }: SpiritAppProps) {
                       encryptedPayloadCid: String(latestAssessment.encryptedPayloadCid),
                     })}
                     validateDryRun={async (params) => {
-                      const res = await bundle
-                        .client(validateWellbecomingExport)
-                        .applyAction(params, { $validateOnly: true });
+                      const res = await validateExportAct.validateAction(params as never);
                       return extractValidationPreview(res, [
                         "5フィールド閉集合のみ許可: pseudonymDid, windowEnd, trajectoryDirection, attestationCid, encryptedPayloadCid",
                         "score / rank / cohort / delta / index を含む出力を自動拒否します。",
@@ -660,7 +676,7 @@ export function SpiritApp({ bundle }: SpiritAppProps) {
                       ]);
                     }}
                     applyAction={async (params) => {
-                      await bundle.client(validateWellbecomingExport).applyAction(params);
+                      await validateExportAct.applyAction(params as never);
                     }}
                     onCommitted={() => void refreshAll()}
                   />
@@ -680,16 +696,14 @@ export function SpiritApp({ bundle }: SpiritAppProps) {
                       summary: "device-only personal data wipe requested by owner",
                     })}
                     validateDryRun={async (params) => {
-                      const res = await bundle
-                        .client(clearDeviceOnlyPersonalData)
-                        .applyAction(params, { $validateOnly: true });
+                      const res = await clearDeviceDataAct.validateAction(params as never);
                       return extractValidationPreview(res, [
                         "deviceOnlyFlag=true の全観測・Spiritノード・場所記憶・整えコンテキストを端末内から削除します。",
                         "研究ステージ・仮説・8次元定義メタデータは保持されます。",
                       ]);
                     }}
                     applyAction={async (params) => {
-                      await bundle.client(clearDeviceOnlyPersonalData).applyAction(params);
+                      await clearDeviceDataAct.applyAction(params as never);
                     }}
                     onCommitted={() => void refreshAll()}
                   />
@@ -747,16 +761,14 @@ export function SpiritApp({ bundle }: SpiritAppProps) {
                           status: "stopped-by-user",
                         })}
                         validateDryRun={async (params) => {
-                          const res = await bundle
-                            .client(updateAttunementContextStatus)
-                            .applyAction(params, { $validateOnly: true });
+                          const res = await updateContextStatusAct.validateAction(params as never);
                           return extractValidationPreview(res, [
                             `コンテキスト: ${String(ctx.title)}`,
                             "状態変更: -> stopped-by-user",
                           ]);
                         }}
                         applyAction={async (params) => {
-                          await bundle.client(updateAttunementContextStatus).applyAction(params);
+                          await updateContextStatusAct.applyAction(params as never);
                         }}
                         onCommitted={() => void refreshAll()}
                       />
@@ -823,9 +835,7 @@ export function SpiritApp({ bundle }: SpiritAppProps) {
                   updatedAt: new Date().toISOString(),
                 })}
                 validateDryRun={async (params) => {
-                  const res = await bundle
-                    .client(proposeAttunementContext)
-                    .applyAction(params, { $validateOnly: true });
+                  const res = await proposeContextAct.validateAction(params as never);
                   return extractValidationPreview(res, [
                     `タイトル: ${params.title}`,
                     `用途: ${params.allowedUseCategory}`,
@@ -833,7 +843,7 @@ export function SpiritApp({ bundle }: SpiritAppProps) {
                   ]);
                 }}
                 applyAction={async (params) => {
-                  await bundle.client(proposeAttunementContext).applyAction(params);
+                  await proposeContextAct.applyAction(params as never);
                 }}
                 onCommitted={() => void refreshAll()}
               />
@@ -921,9 +931,7 @@ export function SpiritApp({ bundle }: SpiritAppProps) {
                     updatedAt: new Date().toISOString(),
                   })}
                   validateDryRun={async (params) => {
-                    const res = await bundle
-                      .client(registerDomesticPlace)
-                      .applyAction(params, { $validateOnly: true });
+                    const res = await registerPlaceAct.validateAction(params as never);
                     return extractValidationPreview(res, [
                       `場所名: ${params.name}`,
                       `滞在年数: ${params.occupancyYears} 年`,
@@ -931,7 +939,7 @@ export function SpiritApp({ bundle }: SpiritAppProps) {
                     ]);
                   }}
                   applyAction={async (params) => {
-                    await bundle.client(registerDomesticPlace).applyAction(params);
+                    await registerPlaceAct.applyAction(params as never);
                   }}
                   onCommitted={() => void refreshAll()}
                 />
@@ -1008,9 +1016,7 @@ export function SpiritApp({ bundle }: SpiritAppProps) {
                     recordedAt: new Date().toISOString(),
                   })}
                   validateDryRun={async (params) => {
-                    const res = await bundle
-                      .client(recordPlaceMemoryImprint)
-                      .applyAction(params, { $validateOnly: true });
+                    const res = await recordImprintAct.validateAction(params as never);
                     return extractValidationPreview(res, [
                       `場所: ${params.placeId}`,
                       `思い出: ${params.title}`,
@@ -1018,7 +1024,7 @@ export function SpiritApp({ bundle }: SpiritAppProps) {
                     ]);
                   }}
                   applyAction={async (params) => {
-                    await bundle.client(recordPlaceMemoryImprint).applyAction(params);
+                    await recordImprintAct.applyAction(params as never);
                   }}
                   onCommitted={() => void refreshAll()}
                 />
@@ -1066,16 +1072,14 @@ export function SpiritApp({ bundle }: SpiritAppProps) {
                               lastRevisitedDay: 111,
                             })}
                             validateDryRun={async (params) => {
-                              const res = await bundle
-                                .client(revisitPlaceMemoryImprint)
-                                .applyAction(params, { $validateOnly: true });
+                              const res = await revisitImprintAct.validateAction(params as never);
                               return extractValidationPreview(res, [
                                 `対象: ${String(imp.title)}`,
                                 "revisitCount を +1 し、空間の記憶密度指数を再計算します。",
                               ]);
                             }}
                             applyAction={async (params) => {
-                              await bundle.client(revisitPlaceMemoryImprint).applyAction(params);
+                              await revisitImprintAct.applyAction(params as never);
                             }}
                             onCommitted={() => void refreshAll()}
                           />
@@ -1107,9 +1111,7 @@ export function SpiritApp({ bundle }: SpiritAppProps) {
                     updatedAt: new Date().toISOString(),
                   })}
                   validateDryRun={async (params) => {
-                    const res = await bundle
-                      .client(linkPlaceSpiritResonance)
-                      .applyAction(params, { $validateOnly: true });
+                    const res = await linkResonanceAct.validateAction(params as never);
                     return extractValidationPreview(res, [
                       `場所: ${params.placeId}`,
                       `思い出: ${params.imprintId}`,
@@ -1117,7 +1119,7 @@ export function SpiritApp({ bundle }: SpiritAppProps) {
                     ]);
                   }}
                   applyAction={async (params) => {
-                    await bundle.client(linkPlaceSpiritResonance).applyAction(params);
+                    await linkResonanceAct.applyAction(params as never);
                   }}
                   onCommitted={() => void refreshAll()}
                 />

@@ -30,6 +30,13 @@ import {
 import { HOME_MEMORY_SPIRIT_PERSISTENCE_AXIOM } from "../../ontology/axioms.mts";
 import type { SpiritClientBundle, SpiritRouteState } from "../lib/spirit-osdk-client";
 import { ALLOWED_ATTUNEMENT_USE_CATEGORIES } from "../lib/semantic-ui-bridge";
+import {
+  H2_REVISIT_BLOCKER_LABELS_JA,
+  REVISIT_LOG_STATUS_LABELS_JA,
+  type RevisitLogStatus,
+  type RevisitTrackedObservation,
+  validateH2RevisitLogging,
+} from "../lib/revisit-tracking";
 import { EMOTION_KEYS, type SpiritEdge } from "../lib/spirit-physics-engine";
 import {
   SpiritActionConfirmDialog,
@@ -116,6 +123,7 @@ export function SpiritApp({ bundle }: SpiritAppProps) {
   const [newImprintPlaceId, setNewImprintPlaceId] = useState("place:home-living-study");
   const [newImprintEmotion, setNewImprintEmotion] = useState("calm");
   const [newImprintCue, setNewImprintCue] = useState("夕方のランプ・本の匂い");
+  const [revisitLogStatus, setRevisitLogStatus] = useState<RevisitLogStatus>("logged");
 
   const tabRefs = useRef<Record<TabKey, HTMLButtonElement | null>>({
     spirit: null,
@@ -268,6 +276,32 @@ export function SpiritApp({ bundle }: SpiritAppProps) {
   }));
   const canvasEdges = safeJsonParse<SpiritEdge[]>(latestSnapshot?.edgesJson, []);
   const canvasEigenvalues = safeJsonParse<number[]>(latestSnapshot?.eigenvaluesJson, []);
+
+  const h2RevisitValidation = useMemo(() => {
+    const referenceDay = Number(latestAssessment?.windowEndDay ?? 110);
+    const observations: RevisitTrackedObservation[] = data.imprints.map((imp) => {
+      const lastDay = Number(imp.lastRevisitedDay ?? referenceDay);
+      const rawCount = Number(imp.revisitCount);
+      const rawRetention = imp.retentionStrength === null || imp.retentionStrength === undefined
+        ? null
+        : Number(imp.retentionStrength);
+      return {
+        spaceId: String(imp.placeId ?? ""),
+        elapsedDays: Math.max(0, referenceDay - lastDay),
+        revisitLogStatus,
+        revisitCount:
+          revisitLogStatus === "unlogged"
+            ? null
+            : revisitLogStatus === "controlled-zero"
+              ? 0
+              : Number.isFinite(rawCount)
+                ? rawCount
+                : null,
+        observedRetention: rawRetention,
+      };
+    });
+    return validateH2RevisitLogging(observations);
+  }, [data.imprints, latestAssessment?.windowEndDay, revisitLogStatus]);
 
   return (
     <div className="spirit-shell">
@@ -989,6 +1023,62 @@ export function SpiritApp({ bundle }: SpiritAppProps) {
                     onChange={(e) => setNewImprintCue(e.target.value)}
                   />
                 </div>
+                <div className="spirit-field">
+                  <label htmlFor="revisit-log-status-select">
+                    再訪問ログ区分 (H2 減衰推定ガード / JUN-1898)
+                  </label>
+                  <select
+                    id="revisit-log-status-select"
+                    className="spirit-select"
+                    value={revisitLogStatus}
+                    onChange={(e) => setRevisitLogStatus(e.target.value as RevisitLogStatus)}
+                  >
+                    {(Object.keys(REVISIT_LOG_STATUS_LABELS_JA) as RevisitLogStatus[]).map((st) => (
+                      <option key={st} value={st}>
+                        {REVISIT_LOG_STATUS_LABELS_JA[st]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div
+                  role="status"
+                  className={
+                    h2RevisitValidation.status === "eligible-for-h2-estimation"
+                      ? "spirit-status"
+                      : "spirit-banner spirit-banner-warn"
+                  }
+                >
+                  <div className="spirit-action-bar" style={{ justifyContent: "space-between", alignItems: "center" }}>
+                    <strong>H2 減衰推定の可否 (proposal-only)</strong>
+                    <span
+                      className={
+                        h2RevisitValidation.status === "eligible-for-h2-estimation"
+                          ? "spirit-badge spirit-badge-success"
+                          : "spirit-badge spirit-badge-danger"
+                      }
+                    >
+                      {h2RevisitValidation.status === "eligible-for-h2-estimation"
+                        ? "推定可能 (eligible)"
+                        : "遮断 (refused)"}
+                    </span>
+                  </div>
+                  <div className="spirit-mono">
+                    件数={h2RevisitValidation.summary.totalCount} · ラグ種類=
+                    {h2RevisitValidation.summary.distinctLags} · 最大幅=
+                    {h2RevisitValidation.summary.spanDays}日 · unlogged=
+                    {h2RevisitValidation.summary.unloggedCount} · {h2RevisitValidation.evidenceRef}
+                  </div>
+                  {h2RevisitValidation.blockers.length > 0 && (
+                    <ul style={{ margin: "0.35rem 0 0 1.2rem", padding: 0 }}>
+                      {h2RevisitValidation.blockers.map((code) => (
+                        <li key={code}>
+                          <span className="spirit-mono">{code}</span>:{" "}
+                          {H2_REVISIT_BLOCKER_LABELS_JA[code]}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
                 <SpiritActionConfirmDialog
                   title="空間記憶の記録"
                   triggerLabel="空間の思い出を記録 (OSDK)"
@@ -1007,11 +1097,11 @@ export function SpiritApp({ bundle }: SpiritAppProps) {
                     valencePolarity: "grounding",
                     sensoryAnchorCue: newImprintCue,
                     retentionStrength: 0.86,
-                    revisitCount: 1,
+                    revisitCount: revisitLogStatus === "controlled-zero" ? 0 : 1,
                     lastRevisitedDay: 110,
                     decayFactorLambda:
                       HOME_MEMORY_SPIRIT_PERSISTENCE_AXIOM.defaultDecayProfile.livedHomeLambdaPerDay,
-                    epistemicNote: "端末内限定・非診断（家・思い出・spirit残留モデル記録）",
+                    epistemicNote: `端末内限定・非診断（家・思い出・spirit残留モデル記録 / revisitLogStatus=${revisitLogStatus}）`,
                     deviceOnlyFlag: true,
                     recordedAt: new Date().toISOString(),
                   })}
@@ -1021,6 +1111,11 @@ export function SpiritApp({ bundle }: SpiritAppProps) {
                       `場所: ${params.placeId}`,
                       `思い出: ${params.title}`,
                       `感覚アンカー: ${params.sensoryAnchorCue}`,
+                      `再訪問記録区分: ${revisitLogStatus}${
+                        revisitLogStatus === "unlogged"
+                          ? " (※ H2 減衰推定は fail-closed で遮断)"
+                          : ""
+                      }`,
                     ]);
                   }}
                   applyAction={async (params) => {

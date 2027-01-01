@@ -1,0 +1,87 @@
+{
+  "schemaVersion": "revisit-guard-receipt-v1",
+  "linearRefs": [
+    "JUN-1901",
+    "JUN-1898"
+  ],
+  "botItem": 1848,
+  "handanScope": "codex:JUN-1901",
+  "repository": "network-awai/app-spirit",
+  "baseBranch": "release/spirit-source",
+  "baseCommitSha": "d312e703de8028cfa317cbbb4552dc265f88bb13",
+  "featureBranch": "rd/wave2-revisit-guard-jun-1901",
+  "evidenceRef": "JUN-1898 / app-spirit#4",
+  "generatedAt": "2027-01-01T22:57:26Z",
+  "epistemicBoundary": {
+    "proposalOnly": true,
+    "grantsAuthority": false,
+    "privacyStatus": "zero-pii-zero-secrets-device-only",
+    "gatesPreserved": [
+      "G2",
+      "G3",
+      "G8",
+      "G10",
+      "ADR-0093"
+    ],
+    "note": "Fail-closed guard prevents silent revisitCount=0 substitution for unlogged observations and blocks short pilot-6 ({1,2,3}d) schedules from H2 decay estimation. Existing computePlaceSpiritPersistence callers are unchanged."
+  },
+  "blockerCodes": [
+    "refused-unlogged-revisit",
+    "refused-missing-revisit-count",
+    "refused-inconsistent-controlled-zero",
+    "refused-insufficient-lag-count",
+    "refused-insufficient-lag-span",
+    "refused-invalid-observation"
+  ],
+  "defaults": {
+    "minDistinctLags": 3,
+    "minSpanDays": 30
+  },
+  "motivatedByPr4Findings": {
+    "unloggedH0Ci95CoverageCollapse": "0.95 -> 0.000 (sigma=0.02, lags 1..180d)",
+    "pilot6PowerRange": "0.000-0.403 ({1,2,3}d cue pilot)"
+  },
+  "uiHook": {
+    "component": "src/components/SpiritApp.tsx",
+    "tab": "places (家・空間の記憶 (Spirit 残留))",
+    "controls": [
+      "Japanese revisitLogStatus selector (logged / controlled-zero / unlogged)",
+      "Accessible role=status fail-closed H2 decay estimation badge with blocker list"
+    ],
+    "ontologySchemaChanged": false,
+    "existingCallersBroken": false
+  },
+  "sourceDigestsSha256": {
+    "src/lib/revisit-tracking.ts": "900212cbe5efb411ab0fc3c68d972520590b43f94113ed079ce9d8c05eb5816f",
+    "src/components/SpiritApp.tsx": "c539b8867d6f9f74c01f8d9967cddd62c227058c5429b93fb606c1b14403c320",
+    "src/test/revisit-tracking.test.ts": "45c3334575dd7eb6febe3635937324eba6f6bf86dacd793f96ec90573c2510eb",
+    "src/lib/spirit-physics-engine.ts": "dee5d722247c9b9e2fc50b1c47eea1afdc0a5c4f1f7141877d0a6bc785709bf8",
+    "ontology/axioms.mts": "38f13c0d2cda3a3a8360e6c88c8ffec31a856e1a42dc96837222dec49c67691f"
+  },
+  "verification": {
+    "tscCheck": {
+      "command": "pnpm run check",
+      "exitCode": 0,
+      "errors": 0
+    },
+    "uiuxGate": {
+      "command": "pnpm run uiux:gate",
+      "verdict": "PASS",
+      "score": 100,
+      "errors": 0,
+      "warns": 0,
+      "hooks": 28,
+      "receiptId": "rcpt-uiux-dc2e99de937a"
+    },
+    "vitest": {
+      "command": "pnpm exec vitest run --testTimeout=30000 --hookTimeout=30000",
+      "exitCode": 0,
+      "testFilesPassed": 6,
+      "testFilesTotal": 6,
+      "testsPassed": 35,
+      "testsTotal": 35,
+      "newTestFile": "src/test/revisit-tracking.test.ts",
+      "newTestsPassed": 12
+    }
+  }
+}

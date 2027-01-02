@@ -6,6 +6,7 @@ import {
   INK_WASHI_PALETTE,
   SIGMA_UI_OPTIONS,
   WAVE_TOPOLOGY_OPTIONS,
+  buildDynamicsDeckSpec,
   buildFieldForceDeckSpec,
   buildPersonalInteriorDeckSpec,
   instantiateDeckLayers,
@@ -17,11 +18,15 @@ import {
   type WaveTopology,
 } from "../lib/spirit-deck-layers";
 import {
+  FEEDBACK_DELAY_GRID,
+  FEEDBACK_GAIN_GRID,
+} from "../lib/power-of-dynamics";
+import {
   REVISIT_LOG_STATUS_LABELS_JA,
   type RevisitLogStatus,
 } from "../lib/revisit-tracking";
 
-export type SpiritDeckMode = "personal" | "field";
+export type SpiritDeckMode = "personal" | "field" | "dynamics";
 
 export interface SpiritDeckFieldViewProps {
   nodes: readonly Record<string, unknown>[];
@@ -38,6 +43,21 @@ export interface SpiritDeckFieldViewProps {
 
 const COUPLING_OPTIONS = [0.0, 0.03, 0.09, 0.25, 0.6, 1.2] as const;
 const DAMPING_OPTIONS = [0.0, 0.02, 0.06, 0.15] as const;
+const DYN_ALPHA_OPTIONS = [0.2, 0.5, 1.0, 1.5, 2.5] as const;
+const DYN_COUPLING_OPTIONS = [0.1, 0.4, 0.8, 1.4, 2.2] as const;
+
+const DOMINANCE_REGIME_LABELS_JA: Readonly<Record<string, string>> = {
+  "individual-dominated": "個人優位 (D ≥ 0.65)",
+  "co-resonant": "共鳴域 (0.35 < D < 0.65)",
+  "field-captured": "場捕捉 (D ≤ 0.35)",
+  "unidentifiable-unlogged-revisit": "識別不能 (unlogged 遮断)",
+};
+
+const COMPARISON_LABELS_JA: Readonly<Record<string, string>> = {
+  agreement: "一致",
+  "false-safe": "false-safe（危険見逃し）",
+  "conservative-safe": "conservative-safe（過保守安全）",
+};
 
 const GLOBAL_FIELD_LABELS_JA: Readonly<Record<GlobalFieldMode, string>> = {
   none: "none（正則化なし）",
@@ -163,6 +183,35 @@ function IsoSvgFallback({ spec, yawDeg, pitchDeg, zoom, ariaLabel }: IsoSvgFallb
             );
           }
 
+          if (layer.type === "PathLayer") {
+            return (
+              <g key={layer.id} data-layer-id={layer.id}>
+                {layer.data.map((pathItem) => {
+                  if (pathItem.path.length < 2) return null;
+                  const dAttr = pathItem.path
+                    .map((v, idx) => {
+                      const p = projectOrbitIso(v, yawDeg, pitchDeg, width, height, zoom);
+                      return `${idx === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
+                    })
+                    .join(" ");
+                  return (
+                    <path
+                      key={pathItem.id}
+                      d={dAttr}
+                      fill="none"
+                      stroke={rgbaToCss(pathItem.color)}
+                      strokeWidth={Math.max(1.8, pathItem.width)}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <title>{pathItem.label}</title>
+                    </path>
+                  );
+                })}
+              </g>
+            );
+          }
+
           if (layer.type === "ArcLayer") {
             return (
               <g key={layer.id} data-layer-id={layer.id}>
@@ -264,6 +313,12 @@ export function SpiritDeckFieldView({
   const [damping, setDamping] = useState(0.06);
   const [dt, setDt] = useState(0.4);
 
+  // Power of Dynamics parameters (JUN-1905)
+  const [dynAlpha, setDynAlpha] = useState<number>(1.0);
+  const [dynCoupling, setDynCoupling] = useState<number>(0.8);
+  const [dynDelayTau, setDynDelayTau] = useState<number>(2);
+  const [dynGainK, setDynGainK] = useState<number>(0.35);
+
   // Shared Orbit / fallback camera state
   const [yawDeg, setYawDeg] = useState(28);
   const [pitchDeg, setPitchDeg] = useState(30);
@@ -298,7 +353,22 @@ export function SpiritDeckFieldView({
     [places, imprints, resonances, revisitLogStatus, coupling, damping, dt, topology, assessments],
   );
 
-  const activeSpec = mode === "personal" ? personalSpec : fieldSpec;
+  const dynamicsSpec = useMemo(
+    () =>
+      buildDynamicsDeckSpec({
+        alpha: dynAlpha,
+        coupling: dynCoupling,
+        delayTau: dynDelayTau,
+        gainK: dynGainK,
+        revisitLogStatus,
+        placeMemoryR: 0.45,
+        dampingA: 0.25,
+      }),
+    [dynAlpha, dynCoupling, dynDelayTau, dynGainK, revisitLogStatus],
+  );
+
+  const activeSpec =
+    mode === "personal" ? personalSpec : mode === "field" ? fieldSpec : dynamicsSpec;
 
   const deckLayers = useMemo(
     () => (webglAvailable ? instantiateDeckLayers(activeSpec) : []),
@@ -322,6 +392,18 @@ export function SpiritDeckFieldView({
       : fieldSpec.summary.stabilityStatus === "marginal"
         ? { label: "境界注意", cls: "spirit-deck-badge-warn" }
         : { label: "発散警告", cls: "spirit-deck-badge-vermilion" };
+
+  const dynStabilityBadge = !dynamicsSpec.summary.exactStable
+    ? { label: "不安定 (|z_max|≥1)", cls: "spirit-deck-badge-vermilion" }
+    : dynamicsSpec.summary.heuristicComparison === "conservative-safe"
+      ? { label: "安定 (過保守差異)", cls: "spirit-deck-badge-warn" }
+      : { label: "安定 (一致)", cls: "spirit-deck-badge-jade" };
+
+  const activeLeverageReport = dynamicsSpec.leverage.custom ?? dynamicsSpec.leverage.fieldCaptured;
+  const maxLeverageAbs = Math.max(
+    1e-4,
+    ...activeLeverageReport.levers.map((l) => l.absSensitivity),
+  );
 
   return (
     <div className="spirit-deck-root" data-testid="spirit-deck-field-view">
@@ -352,6 +434,14 @@ export function SpiritDeckFieldView({
             onClick={() => setMode("field")}
           >
             場の力（3層多層波 × 空間記憶 R(t)）
+          </button>
+          <button
+            type="button"
+            className={`spirit-deck-mode-btn ${mode === "dynamics" ? "is-active" : ""}`}
+            aria-pressed={mode === "dynamics"}
+            onClick={() => setMode("dynamics")}
+          >
+            力学（Power of Dynamics）
           </button>
         </div>
       </div>
@@ -409,7 +499,7 @@ export function SpiritDeckFieldView({
             </span>
           </div>
         </div>
-      ) : (
+      ) : mode === "field" ? (
         <div className="spirit-deck-controls" aria-label="場の力パラメータ制御">
           <div className="spirit-field">
             <label htmlFor="deck-topology-select">層間トポロジ</label>
@@ -511,6 +601,108 @@ export function SpiritDeckFieldView({
             </span>
           </div>
         </div>
+      ) : (
+        <div className="spirit-deck-controls" aria-label="力学パラメータ制御">
+          <div className="spirit-field">
+            <label htmlFor="deck-dyn-alpha-select">個人復元力 α</label>
+            <select
+              id="deck-dyn-alpha-select"
+              className="spirit-select"
+              value={String(dynAlpha)}
+              onChange={(e) => setDynAlpha(Number(e.target.value))}
+            >
+              {DYN_ALPHA_OPTIONS.map((opt) => (
+                <option key={opt} value={String(opt)}>
+                  α = {opt.toFixed(1)}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="spirit-field">
+            <label htmlFor="deck-dyn-coupling-select">場結合 c</label>
+            <select
+              id="deck-dyn-coupling-select"
+              className="spirit-select"
+              value={String(dynCoupling)}
+              onChange={(e) => setDynCoupling(Number(e.target.value))}
+            >
+              {DYN_COUPLING_OPTIONS.map((opt) => (
+                <option key={opt} value={String(opt)}>
+                  c = {opt.toFixed(1)}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="spirit-field">
+            <label htmlFor="deck-dyn-delay-select">遅延 τ</label>
+            <select
+              id="deck-dyn-delay-select"
+              className="spirit-select"
+              value={String(dynDelayTau)}
+              onChange={(e) => setDynDelayTau(Number(e.target.value))}
+            >
+              {FEEDBACK_DELAY_GRID.map((opt) => (
+                <option key={opt} value={String(opt)}>
+                  τ = {opt}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="spirit-field">
+            <label htmlFor="deck-dyn-gain-select">ゲイン K</label>
+            <select
+              id="deck-dyn-gain-select"
+              className="spirit-select"
+              value={String(dynGainK)}
+              onChange={(e) => setDynGainK(Number(e.target.value))}
+            >
+              {FEEDBACK_GAIN_GRID.map((opt) => (
+                <option key={opt} value={String(opt)}>
+                  K = {opt.toFixed(2)}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {onRevisitLogStatusChange && (
+            <div className="spirit-field">
+              <label htmlFor="deck-dyn-revisit-select">再訪問ログ区分 (JUN-1901)</label>
+              <select
+                id="deck-dyn-revisit-select"
+                className="spirit-select"
+                value={revisitLogStatus}
+                onChange={(e) => onRevisitLogStatusChange(e.target.value as RevisitLogStatus)}
+              >
+                {(Object.keys(REVISIT_LOG_STATUS_LABELS_JA) as RevisitLogStatus[]).map((st) => (
+                  <option key={st} value={st}>
+                    {REVISIT_LOG_STATUS_LABELS_JA[st]}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          <div
+            role="status"
+            aria-label="JUN-1250 遅延安定性判定"
+            className="spirit-deck-status-chip"
+          >
+            <span className={`spirit-deck-badge ${dynStabilityBadge.cls}`}>
+              {dynStabilityBadge.label}
+            </span>
+            <span className="spirit-mono">
+              τ·K = {dynamicsSpec.summary.delayTimesGain.toFixed(2)}{" "}
+              ({dynamicsSpec.summary.jun1250HeuristicSafe ? "< 1 safe" : "≥ 1 warn"})
+              {" · "}
+              |z_max| = {dynamicsSpec.summary.spectralRadius.toFixed(3)}
+              {" · "}
+              {COMPARISON_LABELS_JA[dynamicsSpec.summary.heuristicComparison]}
+            </span>
+          </div>
+        </div>
       )}
 
       {/* Viewport Toolbar */}
@@ -518,7 +710,9 @@ export function SpiritDeckFieldView({
         <div className="spirit-mono" style={{ fontSize: "0.82rem", color: INK_WASHI_PALETTE.sumiMuted }}>
           {mode === "personal"
             ? `nodes=${personalSpec.summary.nodeCount} · edges=${personalSpec.summary.edgeCount} · tension比=${personalSpec.summary.tensionRatio.toFixed(2)} · λ₂=${personalSpec.summary.spectralGap.toFixed(3)} · PR=${personalSpec.summary.participationRatio.toFixed(2)}`
-            : `grid=${fieldSpec.summary.gridWidth}×${fieldSpec.summary.gridHeight}×3 (${fieldSpec.summary.totalNodes}) · arcs=${fieldSpec.summary.crossLayerArcCount} · λmax=${fieldSpec.summary.lambdaMax.toFixed(3)} · 2·dmax·dt²=${fieldSpec.summary.gershgorinParam.toFixed(3)}`}
+            : mode === "field"
+              ? `grid=${fieldSpec.summary.gridWidth}×${fieldSpec.summary.gridHeight}×3 (${fieldSpec.summary.totalNodes}) · arcs=${fieldSpec.summary.crossLayerArcCount} · λmax=${fieldSpec.summary.lambdaMax.toFixed(3)} · 2·dmax·dt²=${fieldSpec.summary.gershgorinParam.toFixed(3)}`
+              : `D=${dynamicsSpec.summary.dominanceRatio !== null ? dynamicsSpec.summary.dominanceRatio.toFixed(3) : "null"} (${DOMINANCE_REGIME_LABELS_JA[dynamicsSpec.summary.dominanceRegime]}) · h_c=${dynamicsSpec.summary.theoreticalTippingH.toFixed(4)} · hysteresis=${dynamicsSpec.summary.hysteresisArea.toFixed(3)}`}
         </div>
         <div className="spirit-action-bar" role="group" aria-label="カメラ操作">
           <button type="button" className="spirit-btn" onClick={() => setYawDeg((v) => (v - 18 + 360) % 360)}>
@@ -564,7 +758,9 @@ export function SpiritDeckFieldView({
             ariaLabel={
               mode === "personal"
                 ? `個人面 感情テンセグリティ等角投影 (${personalSpec.summary.nodeCount} ノード, ${personalSpec.summary.edgeCount} エッジ)`
-                : `場の力 3層多層波等角投影 (${fieldSpec.summary.totalNodes} ノード, ${fieldSpec.summary.crossLayerArcCount} 層間アーク)`
+                : mode === "field"
+                  ? `場の力 3層多層波等角投影 (${fieldSpec.summary.totalNodes} ノード, ${fieldSpec.summary.crossLayerArcCount} 層間アーク)`
+                  : `力学 3D 二重井戸ポテンシャルとヒステリシス軌道 (h_c=${dynamicsSpec.summary.theoreticalTippingH.toFixed(4)}, 面積=${dynamicsSpec.summary.hysteresisArea.toFixed(3)})`
             }
           />
         )}
@@ -602,7 +798,7 @@ export function SpiritDeckFieldView({
             </ul>
           </div>
         </div>
-      ) : (
+      ) : mode === "field" ? (
         <div className="spirit-deck-details">
           <div
             role="status"
@@ -654,6 +850,136 @@ export function SpiritDeckFieldView({
                           </span>
                         )}
                       </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="spirit-deck-details">
+          <div
+            role="status"
+            className={
+              dynamicsSpec.summary.unloggedFailClosed
+                ? "spirit-deck-note is-warn"
+                : "spirit-deck-note"
+            }
+          >
+            <strong>
+              Power of Dynamics ({dynamicsSpec.summary.evidenceRef}):
+            </strong>{" "}
+            {dynamicsSpec.summary.unloggedFailClosed
+              ? "revisitLogStatus = unlogged のため、支配比 D および多尺度回復半減期を fail-closed（unidentifiable-unlogged-revisit）遮断中。"
+              : `支配比 D = ${dynamicsSpec.summary.dominanceRatio?.toFixed(3)}（${DOMINANCE_REGIME_LABELS_JA[dynamicsSpec.summary.dominanceRegime]}）· 理論転移閾値 h_c = ${dynamicsSpec.summary.theoreticalTippingH.toFixed(6)} · ヒステリシス面積 = ${dynamicsSpec.summary.hysteresisArea.toFixed(4)}`}
+            <br />
+            {dynamicsSpec.summary.nonPhysicalNoticeJa}
+          </div>
+
+          <div className="spirit-deck-metrics-grid">
+            <div className="spirit-deck-card">
+              <h3>二重井戸ヒステリシス &amp; 臨界減速 (CSD)</h3>
+              <ul className="spirit-deck-dim-list" aria-label="ヒステリシス・臨界減速指標">
+                <li className="spirit-deck-dim-item">
+                  <span>理論転移点 h_c</span>
+                  <span className="spirit-mono">
+                    {dynamicsSpec.summary.theoreticalTippingH.toFixed(6)} (u_c={dynamicsSpec.summary.theoreticalTippingU.toFixed(4)})
+                  </span>
+                </li>
+                <li className="spirit-deck-dim-item">
+                  <span>ヒステリシス面積</span>
+                  <span className="spirit-mono">{dynamicsSpec.summary.hysteresisArea.toFixed(4)}</span>
+                </li>
+                <li className="spirit-deck-dim-item">
+                  <span>前進 / 後退 跳躍点</span>
+                  <span className="spirit-mono">
+                    {dynamicsSpec.summary.hJumpForward?.toFixed(3) ?? "n/a"} / {dynamicsSpec.summary.hJumpBackward?.toFixed(3) ?? "n/a"}
+                  </span>
+                </li>
+                <li className="spirit-deck-dim-item">
+                  <span>臨界減速 (ρ₁・分散上昇)</span>
+                  <span className="spirit-mono">
+                    前進={dynamicsSpec.summary.csdForwardDetected ? "検出" : "未達"} / 後退={dynamicsSpec.summary.csdBackwardDetected ? "検出" : "未達"}
+                  </span>
+                </li>
+              </ul>
+            </div>
+
+            <div className="spirit-deck-card">
+              <h3>介入レバレッジ順位 (∂Outcome / ∂log p)</h3>
+              <p className="spirit-deck-subtitle" style={{ marginBottom: "0.5rem" }}>
+                最上位レバレッジ:{" "}
+                <strong>{activeLeverageReport.topLever.labelJa}</strong>
+                {activeLeverageReport.fieldBeatsIndividual
+                  ? "（場・ループ側介入が個人復元力 α を上回る）"
+                  : "（個人復元力 α が優位）"}
+              </p>
+              <ul className="spirit-deck-leverage-list" aria-label="介入レバレッジ一覧">
+                {activeLeverageReport.levers.map((lever) => {
+                  const pct = Math.min(100, Math.round((lever.absSensitivity / maxLeverageAbs) * 100));
+                  const isTop = lever.rank === 1;
+                  return (
+                    <li
+                      key={lever.leverId}
+                      className={`spirit-deck-leverage-item ${isTop ? "is-top" : ""}`}
+                    >
+                      <div className="spirit-deck-leverage-head">
+                        <span>
+                          #{lever.rank} <strong>{lever.labelJa}</strong>
+                          {isTop && (
+                            <span className="spirit-deck-badge spirit-deck-badge-jade" style={{ marginLeft: "0.4rem" }}>
+                              最優先
+                            </span>
+                          )}
+                        </span>
+                        <span className="spirit-mono">
+                          {lever.sensitivity >= 0 ? "+" : ""}
+                          {lever.sensitivity.toFixed(4)}
+                        </span>
+                      </div>
+                      <div className="spirit-deck-leverage-track" aria-hidden="true">
+                        <div
+                          className={`spirit-deck-leverage-fill ${lever.locus === "individual" ? "is-individual" : "is-field"}`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          </div>
+
+          <div className="spirit-deck-card">
+            <h3>多尺度回復時間 (lived-home vs transient vs unlogged)</h3>
+            <div className="spirit-table-wrap">
+              <table className="spirit-table">
+                <thead>
+                  <tr>
+                    <th>プロファイル</th>
+                    <th>状態</th>
+                    <th>λ (/day)</th>
+                    <th>回復半減期 (model d)</th>
+                    <th>盆地深度 proxy</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {dynamicsSpec.recovery.profiles.map((prof) => (
+                    <tr key={prof.profile}>
+                      <td className="spirit-mono">{prof.profile}</td>
+                      <td>
+                        {prof.status === "computed" ? (
+                          <span className="spirit-deck-badge spirit-deck-badge-jade">算出済</span>
+                        ) : (
+                          <span className="spirit-deck-badge spirit-deck-badge-vermilion">
+                            unidentifiable-unlogged-revisit
+                          </span>
+                        )}
+                      </td>
+                      <td className="spirit-mono">{prof.lambdaPerDay ?? "null"}</td>
+                      <td className="spirit-mono">{prof.recoveryHalfLifeDays ?? "null"}</td>
+                      <td className="spirit-mono">{prof.basinDepthProxy ?? "null"}</td>
                     </tr>
                   ))}
                 </tbody>

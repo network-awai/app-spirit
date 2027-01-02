@@ -17,8 +17,36 @@
  *   kernel distances, spring stress, regularizer geometry, and wave amplitudes are NOT
  *   physical energy, thermodynamic heat, or electromagnetic fields.
  */
-import { ArcLayer, LineLayer, PolygonLayer, ScatterplotLayer, TextLayer } from "@deck.gl/layers";
+import {
+  ArcLayer,
+  LineLayer,
+  PathLayer,
+  PolygonLayer,
+  ScatterplotLayer,
+  TextLayer,
+} from "@deck.gl/layers";
 import type { Layer } from "@deck.gl/core";
+import {
+  DYNAMICS_EPISTEMIC_LABEL,
+  DYNAMICS_NON_PHYSICAL_NOTICE_JA,
+  JUN_1905_EVIDENCE_REF,
+  THEORETICAL_FOLD_H_C,
+  THEORETICAL_FOLD_U_C,
+  computeAgencyFieldPhaseMap,
+  computeDelayedFeedbackMap,
+  computeHysteresisAndTipping,
+  computeInterventionLeverage,
+  computeMultiscaleRecovery,
+  doubleWellPotential,
+  evaluateDelayedFeedbackCell,
+  type AgencyFieldPhaseMapResult,
+  type DelayedFeedbackCell,
+  type DelayedFeedbackMapResult,
+  type DominanceRegime,
+  type HysteresisAndTippingResult,
+  type InterventionLeverageResult,
+  type MultiscaleRecoveryResult,
+} from "./power-of-dynamics";
 import {
   computeSpiritManifold,
   normalizeEmotionVector,
@@ -158,6 +186,15 @@ export interface TextDatum {
   size: number;
 }
 
+export interface PathDatum {
+  id: string;
+  path: Vec3[];
+  color: RgbaColor;
+  width: number;
+  label: string;
+  direction?: "forward" | "backward" | "contour";
+}
+
 export type SpiritDeckLayerDescriptor =
   | {
       type: "ScatterplotLayer";
@@ -202,6 +239,14 @@ export type SpiritDeckLayerDescriptor =
       data: TextDatum[];
       pickable?: boolean;
       characterSet?: string;
+    }
+  | {
+      type: "PathLayer";
+      id: string;
+      data: PathDatum[];
+      pickable?: boolean;
+      widthUnits?: "pixels" | "meters";
+      widthMinPixels?: number;
     };
 
 // ---------------------------------------------------------------------------
@@ -257,10 +302,10 @@ export interface PersonalInteriorSummary {
 }
 
 export interface SpiritDeckSceneSpec {
-  mode: "personal" | "field";
+  mode: "personal" | "field" | "dynamics";
   layers: SpiritDeckLayerDescriptor[];
   bounds: { min: Vec3; max: Vec3; center: Vec3 };
-  epistemicLabel: typeof EPISTEMIC_SYNTHETIC_LABEL;
+  epistemicLabel: typeof EPISTEMIC_SYNTHETIC_LABEL | typeof DYNAMICS_EPISTEMIC_LABEL;
   externalNetworkCalls: 0;
   basemapTilesUsed: 0;
 }
@@ -1289,6 +1334,480 @@ export function buildFieldForceDeckSpec(input: {
 }
 
 // ---------------------------------------------------------------------------
+// Power of Dynamics Spec (Double-Well Hysteresis × Dominance × JUN-1250 Delay)
+// ---------------------------------------------------------------------------
+
+export interface DynamicsDeckParams {
+  alpha: number;
+  coupling: number;
+  delayTau: number;
+  gainK: number;
+  dampingA?: number;
+  placeMemoryR?: number;
+  revisitLogStatus: RevisitLogStatus;
+  revisitCount?: number;
+  horizonDays?: number;
+  uGridSteps?: number;
+  hGridSteps?: number;
+}
+
+export interface DynamicsSummary {
+  alpha: number;
+  coupling: number;
+  placeMemoryR: number;
+  effectivePlaceMemoryR: number | null;
+  dominanceRatio: number | null;
+  dominanceRegime: DominanceRegime | "unidentifiable-unlogged-revisit";
+  delayTau: number;
+  gainK: number;
+  dampingA: number;
+  delayTimesGain: number;
+  jun1250HeuristicSafe: boolean;
+  spectralRadius: number;
+  exactStable: boolean;
+  heuristicComparison: DelayedFeedbackCell["comparison"];
+  theoreticalTippingH: number;
+  theoreticalTippingU: number;
+  hJumpForward: number | null;
+  hJumpBackward: number | null;
+  hysteresisArea: number;
+  csdForwardDetected: boolean;
+  csdBackwardDetected: boolean;
+  operatingH: number;
+  operatingU: number;
+  revisitLogStatus: RevisitLogStatus;
+  unloggedFailClosed: boolean;
+  topLeverLabelJa: string;
+  fieldBeatsIndividual: boolean;
+  evidenceRef: typeof JUN_1905_EVIDENCE_REF;
+  epistemicLabel: typeof DYNAMICS_EPISTEMIC_LABEL;
+  nonPhysicalNoticeJa: string;
+}
+
+export interface DynamicsDeckSpec extends SpiritDeckSceneSpec {
+  mode: "dynamics";
+  summary: DynamicsSummary;
+  phaseMap: AgencyFieldPhaseMapResult;
+  hysteresis: HysteresisAndTippingResult;
+  feedbackMap: DelayedFeedbackMapResult;
+  feedbackCurrent: DelayedFeedbackCell;
+  recovery: MultiscaleRecoveryResult;
+  leverage: InterventionLeverageResult;
+}
+
+const DYN_SCALE_U = 105; // x axis: u in [-1.5, 1.5] -> [-157.5, +157.5]
+const DYN_SCALE_H = 140; // y axis: h in [-0.9, 0.9] -> [-126, +126]
+const DYN_SCALE_V = 68; // z axis: potential height (clamped for visual legibility)
+
+function toDynamicsWorld(u: number, h: number, v: number): Vec3 {
+  const vClamped = Math.max(-1.25, Math.min(1.45, v));
+  return [
+    Number((u * DYN_SCALE_U).toFixed(2)),
+    Number((h * DYN_SCALE_H).toFixed(2)),
+    Number((vClamped * DYN_SCALE_V).toFixed(2)),
+  ];
+}
+
+function solveStableAttractorForH(h: number, preferPositive: boolean): number {
+  let u = preferPositive ? 1.15 : -1.15;
+  const dt = 0.05;
+  for (let i = 0; i < 160; i += 1) {
+    u -= (u * u * u - u - h) * dt;
+  }
+  return Math.max(-1.5, Math.min(1.5, u));
+}
+
+function potentialToColor(vNorm: number): RgbaColor {
+  // Ink & Washi elevation coloring: jade low wells -> paper mid -> vermilion ridge
+  const t = Math.max(0, Math.min(1, vNorm));
+  if (t < 0.45) {
+    return mixRgb(INK_WASHI_PALETTE.jadeRgb, INK_WASHI_PALETTE.surfaceRgb, t / 0.45);
+  }
+  if (t < 0.78) {
+    return mixRgb(INK_WASHI_PALETTE.surfaceRgb, INK_WASHI_PALETTE.slateRgb, (t - 0.45) / 0.33);
+  }
+  return mixRgb(INK_WASHI_PALETTE.slateRgb, INK_WASHI_PALETTE.vermilionRgb, (t - 0.78) / 0.22);
+}
+
+export function buildDynamicsDeckSpec(params: DynamicsDeckParams): DynamicsDeckSpec {
+  const alpha = Math.max(0.05, Number.isFinite(params.alpha) ? params.alpha : 1.0);
+  const coupling = Math.max(0, Number.isFinite(params.coupling) ? params.coupling : 0.8);
+  const delayTau = Math.max(0, Math.round(Number.isFinite(params.delayTau) ? params.delayTau : 2));
+  const gainK = Math.max(0, Number.isFinite(params.gainK) ? params.gainK : 0.35);
+  const dampingA = params.dampingA ?? 0.25;
+  const rawPlaceR = Math.max(0, Math.min(1, params.placeMemoryR ?? 0.45));
+  const revisitLogStatus = params.revisitLogStatus;
+  const unloggedFailClosed = revisitLogStatus === "unlogged";
+  const effectivePlaceMemoryR = unloggedFailClosed ? null : rawPlaceR;
+  const revisitCount = revisitLogStatus === "controlled-zero" ? 0 : (params.revisitCount ?? 2);
+
+  const phaseMap = computeAgencyFieldPhaseMap({
+    focal: unloggedFailClosed
+      ? undefined
+      : { alpha, coupling, placeMemoryR: rawPlaceR, beta: 1.0 },
+  });
+
+  const hysteresis = computeHysteresisAndTipping({
+    hMin: -0.95,
+    hMax: 0.95,
+    steps: 61,
+    relaxStepsPerH: 90,
+    sampleStepsPerH: 140,
+    dt: 0.04,
+    sigma: 0.025,
+    seed: 20270102,
+  });
+
+  const feedbackMap = computeDelayedFeedbackMap({ dampingA });
+  const feedbackCurrent = evaluateDelayedFeedbackCell(dampingA, delayTau, gainK);
+
+  const recovery = computeMultiscaleRecovery({
+    baseAlpha: alpha,
+    anchorCoupling: coupling * 0.5,
+    revisitCount,
+    horizonDays: params.horizonDays ?? 90,
+    revisitLogStatus,
+  });
+
+  const leverage = computeInterventionLeverage({
+    alpha,
+    coupling,
+    dampingGamma: dampingA,
+    delayTau,
+    gainK,
+    revisitCount,
+    baseRetentionR0: rawPlaceR,
+  });
+
+  // 1) 3D Double-well potential surface grid V(u, h) = 0.25*u^4 - 0.5*u^2 - h*u
+  const uMin = -1.45;
+  const uMax = 1.45;
+  const hMin = -0.85;
+  const hMax = 0.85;
+  const uSteps = Math.max(8, Math.min(24, params.uGridSteps ?? 14));
+  const hSteps = Math.max(6, Math.min(18, params.hGridSteps ?? 10));
+
+  const du = (uMax - uMin) / uSteps;
+  const dh = (hMax - hMin) / hSteps;
+
+  const surfacePolys: PolygonDatum[] = [];
+  const surfaceLines: LineDatum[] = [];
+  let vMin = Number.POSITIVE_INFINITY;
+  let vMax = Number.NEGATIVE_INFINITY;
+
+  for (let iu = 0; iu <= uSteps; iu += 1) {
+    for (let ih = 0; ih <= hSteps; ih += 1) {
+      const v = Math.max(-1.25, Math.min(1.45, doubleWellPotential(uMin + iu * du, hMin + ih * dh)));
+      if (v < vMin) vMin = v;
+      if (v > vMax) vMax = v;
+    }
+  }
+  const vSpan = Math.max(1e-6, vMax - vMin);
+
+  for (let iu = 0; iu < uSteps; iu += 1) {
+    const u0 = uMin + iu * du;
+    const u1 = u0 + du;
+    for (let ih = 0; ih < hSteps; ih += 1) {
+      const h0 = hMin + ih * dh;
+      const h1 = h0 + dh;
+      const v00 = doubleWellPotential(u0, h0);
+      const v10 = doubleWellPotential(u1, h0);
+      const v11 = doubleWellPotential(u1, h1);
+      const v01 = doubleWellPotential(u0, h1);
+      const vAvg = (v00 + v10 + v11 + v01) / 4;
+      const vNorm = (Math.max(-1.25, Math.min(1.45, vAvg)) - vMin) / vSpan;
+      const fill = potentialToColor(vNorm);
+      fill[3] = 105;
+
+      surfacePolys.push({
+        id: `dw:${iu}:${ih}`,
+        layerId: "double-well",
+        label: `V=${vAvg.toFixed(2)}`,
+        polygon: [
+          toDynamicsWorld(u0, h0, v00),
+          toDynamicsWorld(u1, h0, v10),
+          toDynamicsWorld(u1, h1, v11),
+          toDynamicsWorld(u0, h1, v01),
+        ],
+        fillColor: fill,
+        lineColor: [...INK_WASHI_PALETTE.borderRgb, 95],
+      });
+    }
+  }
+
+  // Sparse grid lines for crisp isometric depth readability
+  for (let ih = 0; ih <= hSteps; ih += 2) {
+    const h = hMin + ih * dh;
+    for (let iu = 0; iu < uSteps; iu += 1) {
+      const u0 = uMin + iu * du;
+      const u1 = u0 + du;
+      surfaceLines.push({
+        id: `dw-wire-h:${ih}:${iu}`,
+        sourcePosition: toDynamicsWorld(u0, h, doubleWellPotential(u0, h)),
+        targetPosition: toDynamicsWorld(u1, h, doubleWellPotential(u1, h)),
+        color: [...INK_WASHI_PALETTE.slateRgb, 85],
+        width: 0.9,
+        mode: "lattice",
+        weight: 0.25,
+      });
+    }
+  }
+
+  // 2) PathLayer: forward (jade) & backward (vermilion) hysteresis trajectories in (u, h, V)
+  const forwardPathCoords: Vec3[] = hysteresis.forwardBranch.map((pt) =>
+    toDynamicsWorld(pt.u, pt.h, pt.potential + 0.04),
+  );
+  const backwardPathCoords: Vec3[] = hysteresis.backwardSweepOrder.map((pt) =>
+    toDynamicsWorld(pt.u, pt.h, pt.potential + 0.07),
+  );
+
+  const hysteresisPaths: PathDatum[] = [
+    {
+      id: "hysteresis-forward",
+      path: forwardPathCoords,
+      color: [...INK_WASHI_PALETTE.jadeRgb, 245],
+      width: 3.4,
+      label: "前進掃引 h: -0.95→+0.95 (jade)",
+      direction: "forward",
+    },
+    {
+      id: "hysteresis-backward",
+      path: backwardPathCoords,
+      color: [...INK_WASHI_PALETTE.vermilionRgb, 245],
+      width: 3.4,
+      label: "後退掃引 h: +0.95→-0.95 (vermilion)",
+      direction: "backward",
+    },
+  ];
+
+  // 3) ScatterplotLayer: critical tipping points & live operating attractor
+  const rForOperating = unloggedFailClosed ? 0 : rawPlaceR;
+  const operatingH = Math.max(
+    -0.8,
+    Math.min(0.8, Number(((coupling * (1 + rForOperating) - alpha) * 0.35).toFixed(4))),
+  );
+  const operatingU = solveStableAttractorForH(operatingH, operatingH >= 0);
+  const operatingV = doubleWellPotential(operatingU, operatingH);
+
+  const tippingMarkers: ScatterDatum[] = [
+    {
+      id: "tipping-fold-plus",
+      position: toDynamicsWorld(
+        -THEORETICAL_FOLD_U_C,
+        THEORETICAL_FOLD_H_C,
+        doubleWellPotential(-THEORETICAL_FOLD_U_C, THEORETICAL_FOLD_H_C) + 0.09,
+      ),
+      radius: 10,
+      fillColor: [...INK_WASHI_PALETTE.jadeRgb, 245],
+      lineColor: [...INK_WASHI_PALETTE.sumiRgb, 255],
+      label: `+h_c = +${THEORETICAL_FOLD_H_C.toFixed(3)}`,
+      kind: "tipping-point",
+    },
+    {
+      id: "tipping-fold-minus",
+      position: toDynamicsWorld(
+        THEORETICAL_FOLD_U_C,
+        -THEORETICAL_FOLD_H_C,
+        doubleWellPotential(THEORETICAL_FOLD_U_C, -THEORETICAL_FOLD_H_C) + 0.09,
+      ),
+      radius: 10,
+      fillColor: [...INK_WASHI_PALETTE.vermilionRgb, 245],
+      lineColor: [...INK_WASHI_PALETTE.sumiRgb, 255],
+      label: `-h_c = -${THEORETICAL_FOLD_H_C.toFixed(3)}`,
+      kind: "tipping-point",
+    },
+    {
+      id: "attractor-left-well",
+      position: toDynamicsWorld(-1.0, 0, doubleWellPotential(-1.0, 0) + 0.06),
+      radius: 7,
+      fillColor: [...INK_WASHI_PALETTE.slateRgb, 220],
+      lineColor: [...INK_WASHI_PALETTE.paperRgb, 255],
+      label: "安定アトラクタ u=-1",
+      kind: "attractor",
+    },
+    {
+      id: "attractor-right-well",
+      position: toDynamicsWorld(1.0, 0, doubleWellPotential(1.0, 0) + 0.06),
+      radius: 7,
+      fillColor: [...INK_WASHI_PALETTE.slateRgb, 220],
+      lineColor: [...INK_WASHI_PALETTE.paperRgb, 255],
+      label: "安定アトラクタ u=+1",
+      kind: "attractor",
+    },
+    {
+      id: "operating-attractor",
+      position: toDynamicsWorld(operatingU, operatingH, operatingV + 0.14),
+      radius: unloggedFailClosed ? 13 : 12,
+      fillColor: unloggedFailClosed
+        ? [...INK_WASHI_PALETTE.vermilionRgb, 250]
+        : !feedbackCurrent.exactStable
+          ? [...INK_WASHI_PALETTE.vermilionRgb, 245]
+          : [...INK_WASHI_PALETTE.indigoRgb, 245],
+      lineColor: [...INK_WASHI_PALETTE.paperRgb, 255],
+      label: unloggedFailClosed
+        ? "動作点 (unlogged 遮断中)"
+        : `現在動作点 (h=${operatingH.toFixed(2)}, u=${operatingU.toFixed(2)})`,
+      kind: "operating-attractor",
+      meta: {
+        alpha,
+        coupling,
+        operatingH,
+        operatingU: Number(operatingU.toFixed(4)),
+        dominanceRatio: phaseMap.focalPoint?.dominanceRatio ?? null,
+      },
+    },
+  ];
+
+  const labels: TextDatum[] = [
+    {
+      id: "lbl-well-left",
+      position: toDynamicsWorld(-1.15, -0.78, doubleWellPotential(-1.15, -0.78) + 0.18),
+      text: "u < 0 井戸",
+      color: [...INK_WASHI_PALETTE.sumiRgb, 235],
+      size: 11,
+    },
+    {
+      id: "lbl-well-right",
+      position: toDynamicsWorld(1.15, 0.78, doubleWellPotential(1.15, 0.78) + 0.18),
+      text: "u > 0 井戸",
+      color: [...INK_WASHI_PALETTE.sumiRgb, 235],
+      size: 11,
+    },
+    {
+      id: "lbl-hc-plus",
+      position: toDynamicsWorld(
+        -THEORETICAL_FOLD_U_C,
+        THEORETICAL_FOLD_H_C,
+        doubleWellPotential(-THEORETICAL_FOLD_U_C, THEORETICAL_FOLD_H_C) + 0.28,
+      ),
+      text: `+h_c≈${THEORETICAL_FOLD_H_C.toFixed(3)}`,
+      color: [...INK_WASHI_PALETTE.jadeRgb, 255],
+      size: 11,
+    },
+    {
+      id: "lbl-hc-minus",
+      position: toDynamicsWorld(
+        THEORETICAL_FOLD_U_C,
+        -THEORETICAL_FOLD_H_C,
+        doubleWellPotential(THEORETICAL_FOLD_U_C, -THEORETICAL_FOLD_H_C) + 0.28,
+      ),
+      text: `-h_c≈-${THEORETICAL_FOLD_H_C.toFixed(3)}`,
+      color: [...INK_WASHI_PALETTE.vermilionRgb, 255],
+      size: 11,
+    },
+    {
+      id: "lbl-operating",
+      position: toDynamicsWorld(operatingU, operatingH, operatingV + 0.34),
+      text: unloggedFailClosed ? "遮断(unlogged)" : "現在点",
+      color: unloggedFailClosed
+        ? [...INK_WASHI_PALETTE.vermilionRgb, 255]
+        : [...INK_WASHI_PALETTE.indigoRgb, 255],
+      size: 12,
+    },
+  ];
+
+  const layers: SpiritDeckLayerDescriptor[] = [
+    {
+      type: "PolygonLayer",
+      id: "dynamics-potential-surface",
+      data: surfacePolys,
+      pickable: false,
+      stroked: true,
+      filled: true,
+      lineWidthMinPixels: 0.7,
+    },
+    {
+      type: "LineLayer",
+      id: "dynamics-potential-wireframe",
+      data: surfaceLines,
+      pickable: false,
+      widthUnits: "pixels",
+      widthMinPixels: 1,
+    },
+    {
+      type: "PathLayer",
+      id: "dynamics-hysteresis-trajectory",
+      data: hysteresisPaths,
+      pickable: true,
+      widthUnits: "pixels",
+      widthMinPixels: 2.5,
+    },
+    {
+      type: "ScatterplotLayer",
+      id: "dynamics-tipping-attractors",
+      data: tippingMarkers,
+      pickable: true,
+      stroked: true,
+      lineWidthMinPixels: 2,
+      radiusScale: 1,
+      radiusMinPixels: 6,
+      radiusMaxPixels: 24,
+    },
+    {
+      type: "TextLayer",
+      id: "dynamics-axis-labels",
+      data: labels,
+      pickable: false,
+    },
+  ];
+
+  const activeLeverage = leverage.custom ?? leverage.fieldCaptured;
+
+  return {
+    mode: "dynamics",
+    layers,
+    bounds: {
+      min: [-uMax * DYN_SCALE_U, -hMax * DYN_SCALE_H, -1.3 * DYN_SCALE_V],
+      max: [uMax * DYN_SCALE_U, hMax * DYN_SCALE_H, 1.5 * DYN_SCALE_V],
+      center: [0, 0, 0],
+    },
+    epistemicLabel: DYNAMICS_EPISTEMIC_LABEL,
+    externalNetworkCalls: 0,
+    basemapTilesUsed: 0,
+    phaseMap,
+    hysteresis,
+    feedbackMap,
+    feedbackCurrent,
+    recovery,
+    leverage,
+    summary: {
+      alpha,
+      coupling,
+      placeMemoryR: rawPlaceR,
+      effectivePlaceMemoryR,
+      dominanceRatio: phaseMap.focalPoint?.dominanceRatio ?? null,
+      dominanceRegime: unloggedFailClosed
+        ? "unidentifiable-unlogged-revisit"
+        : (phaseMap.focalPoint?.regime ?? "co-resonant"),
+      delayTau,
+      gainK,
+      dampingA,
+      delayTimesGain: feedbackCurrent.delayTimesGain,
+      jun1250HeuristicSafe: feedbackCurrent.jun1250HeuristicSafe,
+      spectralRadius: feedbackCurrent.spectralRadius,
+      exactStable: feedbackCurrent.exactStable,
+      heuristicComparison: feedbackCurrent.comparison,
+      theoreticalTippingH: hysteresis.theoreticalTippingH,
+      theoreticalTippingU: hysteresis.theoreticalTippingU,
+      hJumpForward: hysteresis.hJumpForward,
+      hJumpBackward: hysteresis.hJumpBackward,
+      hysteresisArea: hysteresis.hysteresisArea,
+      csdForwardDetected: hysteresis.criticalSlowingDownForward.csdDetected,
+      csdBackwardDetected: hysteresis.criticalSlowingDownBackward.csdDetected,
+      operatingH,
+      operatingU: Number(operatingU.toFixed(4)),
+      revisitLogStatus,
+      unloggedFailClosed,
+      topLeverLabelJa: activeLeverage.topLever.labelJa,
+      fieldBeatsIndividual: activeLeverage.fieldBeatsIndividual,
+      evidenceRef: JUN_1905_EVIDENCE_REF,
+      epistemicLabel: DYNAMICS_EPISTEMIC_LABEL,
+      nonPhysicalNoticeJa: DYNAMICS_NON_PHYSICAL_NOTICE_JA,
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
 // deck.gl Layer Instantiation Factory
 // ---------------------------------------------------------------------------
 
@@ -1364,6 +1883,17 @@ export function instantiateDeckLayers(
           getTextAnchor: "middle",
           getAlignmentBaseline: "center",
           fontFamily: "Hiragino Sans, Noto Sans JP, sans-serif",
+        });
+      case "PathLayer":
+        return new PathLayer<PathDatum>({
+          id: desc.id,
+          data: desc.data,
+          pickable: desc.pickable ?? false,
+          widthUnits: desc.widthUnits ?? "pixels",
+          widthMinPixels: desc.widthMinPixels ?? 2,
+          getPath: (d) => d.path,
+          getColor: (d) => d.color,
+          getWidth: (d) => d.width,
         });
     }
   });

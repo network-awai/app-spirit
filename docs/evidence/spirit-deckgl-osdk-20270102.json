@@ -1,0 +1,102 @@
+{
+  "schemaVersion": "spirit-deckgl-osdk-receipt-v1",
+  "linearRefs": [
+    "JUN-1904",
+    "JUN-1898"
+  ],
+  "botItem": 1863,
+  "handanScope": "codex:JUN-1904",
+  "repository": "network-awai/app-spirit",
+  "baseBranch": "release/spirit-source",
+  "baseCommitSha": "1e83eb3",
+  "featureBranch": "feat/spirit-osdk-deckgl-view",
+  "generatedAt": "2027-01-02T03:26:23Z",
+  "epistemicBoundary": {
+    "classification": "synthetic-preview / provisional-model-assumption-uncalibrated",
+    "proposalOnly": true,
+    "grantsAuthority": false,
+    "externalNetworkCalls": 0,
+    "basemapTilesUsed": 0,
+    "plaintextBytesInN1Envelope": 0,
+    "privacyStatus": "zero-pii-zero-secrets-device-only",
+    "gatesPreserved": [
+      "G2",
+      "G3",
+      "G8",
+      "G10",
+      "ADR-0093"
+    ],
+    "note": "Kernel distances, geometric regularizers (shell/radial/torus), wave amplitudes, E(T)/E(0) ratios, and retention scores are abstract uncalibrated computational constructs — NOT physical energy, thermodynamic heat, or clinical diagnoses."
+  },
+  "dependenciesAdded": {
+    "@deck.gl/core": "9.4.2",
+    "@deck.gl/layers": "9.4.2",
+    "@deck.gl/react": "9.4.2",
+    "reactPeer": "18.3.1"
+  },
+  "palette": {
+    "name": "Ink & Washi academic monograph (AWAI-4700)",
+    "paper": "#faf8f4",
+    "sumi": "#1c1b18",
+    "vermilion": "#c2410c",
+    "slate": "#334155",
+    "jade": "#15803d"
+  },
+  "features": {
+    "deckLayersModule": "src/lib/spirit-deck-layers.ts",
+    "personalInterior": "buildPersonalInteriorDeckSpec (computeSpiritManifold + sigmaUi 0.5/1.0/1.5/2.5 + spectralInit + globalField + n1-envelope-v1 plaintextBytes=0 + 8D delta-vs-self)",
+    "fieldForce": "buildFieldForceDeckSpec (5x4x3 multiplex wave matching waves.mts weights + 4 topologies + Jury dt^2*lambdaMax<4 stability + computeSafePlacePersistence fail-closed on unlogged)",
+    "layerFactory": "instantiateDeckLayers (PolygonLayer, LineLayer, ArcLayer, ScatterplotLayer, TextLayer)",
+    "reactComponent": "src/components/SpiritDeckFieldView.tsx (DeckGL OrbitView + isometric SVG fallback for non-WebGL/jsdom + zero tiles)",
+    "wiredTab": "deck (個人面×場の力 (deck.gl)) in src/components/SpiritApp.tsx preserving all 5 existing tabs and JUN-1901 revisitLogStatus hook"
+  },
+  "sourceDigestsSha256": {
+    "package.json": "bec22082af73933d69959734e165400cfc6012bc9fe6f1c35e1ce869acce73dd",
+    "src/lib/spirit-deck-layers.ts": "794f4e1ad81ad6b5ad5304ad47e4d4a7f87c292fcb0d6b9cf19341d4fc69bb93",
+    "src/components/SpiritDeckFieldView.tsx": "8022001331d2c8c6011311944426d420dfaa90a45bd82020cf5c9bd85fc81dc1",
+    "src/components/SpiritApp.tsx": "5c184832be6a319de01dfcd6191f517edf91e3c77d3dcf6dc258b2d6ed026f3b",
+    "src/styles/spirit-theme.css": "aa717d7ad5a156c1def0b948df07a12fb74d8edeb58fd2d728b4b8e4a3ef2753",
+    "src/test/spirit-deck-field-view.test.tsx": "c5af1ebf26ee764e45535cad2ce3ffc9339912e8a88a176b216648fa46f03ddc",
+    "src/test/spirit-ui.test.tsx": "82c6155be2bcc90b96ef0245352265b5be8cddd6eb013c31bad0140c28de60b7"
+  },
+  "verification": {
+    "tscCheck": {
+      "command": "pnpm run check",
+      "exitCode": 0,
+      "errors": 0
+    },
+    "uiuxGate": {
+      "command": "pnpm run uiux:gate",
+      "verdict": "PASS",
+      "score": 100,
+      "errors": 0,
+      "warns": 0,
+      "hooks": 28,
+      "receiptId": "rcpt-uiux-dc2e99de937a"
+    },
+    "vitest": {
+      "command": "pnpm exec vitest run --testTimeout=30000 --hookTimeout=30000",
+      "exitCode": 0,
+      "testFilesPassed": 7,
+      "testFilesTotal": 7,
+      "testsPassed": 42,
+      "testsTotal": 42,
+      "newTestFile": "src/test/spirit-deck-field-view.test.tsx",
+      "newTestsPassed": 7
+    },
+    "viteBuild": {
+      "command": "pnpm run build",
+      "exitCode": 0,
+      "viteVersion": "6.4.6",
+      "buildTime": "2.47s",
+      "chunks": {
+        "index.html": "0.44 kB (gzip 0.31 kB)",
+        "assets/index-DtgJ-PYt.css": "296.67 kB (gzip 39.98 kB)",
+        "assets/index-C1IqRiP9.js": "2,014.65 kB (gzip 508.39 kB)",
+        "assets/webgl-CQTfn-dc.js": "18.97 kB (gzip 6.62 kB)",
+        "assets/webgpu-Dz18fyAG.js": "16.68 kB (gzip 4.96 kB)",
+        "assets/browser-COPlWioU.js": "16.06 kB (gzip 4.20 kB)"
+      }
+    }
+  }
+}

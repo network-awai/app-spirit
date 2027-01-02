@@ -25,7 +25,7 @@ describe("SpiritApp accessible UI & OSDK workflows", () => {
 
     // Verify ARIA tablist and ArrowRight/End/Home keyboard navigation
     const tabs = screen.getAllByRole("tab");
-    expect(tabs).toHaveLength(5);
+    expect(tabs).toHaveLength(6);
     expect(tabs[0]).toHaveAttribute("aria-selected", "true");
     expect(tabs[0]).toHaveAttribute("tabindex", "0");
     expect(tabs[1]).toHaveAttribute("tabindex", "-1");
@@ -72,11 +72,15 @@ describe("SpiritApp accessible UI & OSDK workflows", () => {
     });
 
     // End / Home keyboard navigation across tabs
-    fireEvent.keyDown(tabs[3], { key: "End" });
+    fireEvent.keyDown(tabs[3], { key: "ArrowRight" });
     expect(tabs[4]).toHaveAttribute("aria-selected", "true");
     expect(screen.getByText(/研究ステージ構成/)).toBeInTheDocument();
 
-    fireEvent.keyDown(tabs[4], { key: "Home" });
+    fireEvent.keyDown(tabs[4], { key: "End" });
+    expect(tabs[5]).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByTestId("spirit-deck-field-view")).toBeInTheDocument();
+
+    fireEvent.keyDown(tabs[5], { key: "Home" });
     expect(tabs[0]).toHaveAttribute("aria-selected", "true");
   });
 });

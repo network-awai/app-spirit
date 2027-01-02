@@ -1,0 +1,418 @@
+{
+  "schemaVersion": "power-of-dynamics-receipt-v1",
+  "evidenceRef": "JUN-1905 / JUN-1901 / JUN-1898 / JUN-1876 / JUN-1250",
+  "generatedAt": "2027-01-02T06:10:46.942Z",
+  "epistemicLabel": "synthetic-benchmark / provisional-model-assumption-uncalibrated",
+  "nonPhysicalNoticeJa": "合成ベンチマーク・未較正仮定 (G3/G8/G10): ポテンシャル井戸 V(u,h)・ヒステリシス面積・支配比 D・フィードバックゲイン K・回復半減期は抽象計算量であり、物理エネルギー・熱量・臨床診断・群体順位ではありません（delta-vs-self のみ）。",
+  "externalNetworkCalls": 0,
+  "basemapTilesUsed": 0,
+  "analyses": {
+    "agencyFieldPhaseMap": {
+      "equation": "du/dt = -alpha*(u - u0) + beta*c*(1 + R)*(F - u); D = alpha / (alpha + beta*c*(1 + R)) (beta=1 default)",
+      "thresholds": {
+        "individualDominatedMinD": 0.65,
+        "fieldCapturedMaxD": 0.35
+      },
+      "totalCells": 75,
+      "regimeCounts": {
+        "individual-dominated": 23,
+        "co-resonant": 25,
+        "field-captured": 27
+      },
+      "regimeShares": {
+        "individual-dominated": 0.3067,
+        "co-resonant": 0.3333,
+        "field-captured": 0.36
+      },
+      "minD": 0.046838,
+      "maxD": 0.961538,
+      "meanD": 0.484472,
+      "focalPoint": {
+        "alpha": 1,
+        "beta": 1,
+        "coupling": 0.8,
+        "placeMemoryR": 0.45,
+        "effectiveFieldLoad": 1.16,
+        "dominanceRatio": 0.462963,
+        "fieldSensitivity": 0.537037,
+        "relaxationRate": 2.16,
+        "relaxationHalfLife": 0.320901,
+        "regime": "co-resonant"
+      }
+    },
+    "doubleWellHysteresisAndCsd": {
+      "equation": "du/dt = -(u^3 - u - h(t)) + sigma * eta(t)",
+      "potentialEquation": "V(u, h) = 0.25*u^4 - 0.5*u^2 - h*u",
+      "seed": 20270102,
+      "dt": 0.04,
+      "sigma": 0.025,
+      "theoreticalTippingH": 0.3849,
+      "theoreticalTippingU": 0.57735,
+      "hJumpForward": 0.4,
+      "hJumpBackward": -0.4,
+      "hysteresisArea": 1.529177,
+      "criticalSlowingDownForward": {
+        "baselineMeanVar": 0.000086,
+        "preTippingMeanVar": 0.000948,
+        "varianceRatio": 11.0472,
+        "baselineMeanLag1": 0.8321,
+        "preTippingMeanLag1": 0.9355,
+        "lag1Delta": 0.1034,
+        "csdDetected": true
+      },
+      "criticalSlowingDownBackward": {
+        "baselineMeanVar": 0.000078,
+        "preTippingMeanVar": 0.000286,
+        "varianceRatio": 3.677,
+        "baselineMeanLag1": 0.8063,
+        "preTippingMeanLag1": 0.9509,
+        "lag1Delta": 0.1446,
+        "csdDetected": true
+      }
+    },
+    "delayedFeedbackStability": {
+      "equation": "x(t+1) = (1 - a) * x(t) - gain * x(t - delay)",
+      "characteristicPolynomial": "z^(delay+1) - (1 - a) * z^delay + gain = 0",
+      "dampingA": 0.25,
+      "heuristicRule": "JUN-1250: delay * gain < 1.0",
+      "counts": {
+        "total": 36,
+        "agreement": 30,
+        "falseSafe": 0,
+        "conservativeSafe": 6,
+        "agreementRate": 0.8333
+      },
+      "falseSafeCells": [],
+      "conservativeSafeCells": [
+        {
+          "delay": 2,
+          "gain": 0.5,
+          "dampingA": 0.25,
+          "delayTimesGain": 1,
+          "jun1250HeuristicSafe": false,
+          "spectralRadius": 0.907587,
+          "maxRootResidual": 8.33e-17,
+          "exactStable": true,
+          "empiricalMaxAmplitudeRatio": 1,
+          "empiricalTailAmplitudeRatio": 0.000035,
+          "empiricalStable": true,
+          "comparison": "conservative-safe"
+        },
+        {
+          "delay": 3,
+          "gain": 0.35,
+          "dampingA": 0.25,
+          "delayTimesGain": 1.05,
+          "jun1250HeuristicSafe": false,
+          "spectralRadius": 0.90699,
+          "maxRootResidual": 1.14e-16,
+          "exactStable": true,
+          "empiricalMaxAmplitudeRatio": 1,
+          "empiricalTailAmplitudeRatio": 0.000031,
+          "empiricalStable": true,
+          "comparison": "conservative-safe"
+        },
+        {
+          "delay": 3,
+          "gain": 0.5,
+          "dampingA": 0.25,
+          "delayTimesGain": 1.5,
+          "jun1250HeuristicSafe": false,
+          "spectralRadius": 0.978731,
+          "maxRootResidual": 1.24e-16,
+          "exactStable": true,
+          "empiricalMaxAmplitudeRatio": 1,
+          "empiricalTailAmplitudeRatio": 0.083524,
+          "empiricalStable": true,
+          "comparison": "conservative-safe"
+        },
+        {
+          "delay": 4,
+          "gain": 0.35,
+          "dampingA": 0.25,
+          "delayTimesGain": 1.4,
+          "jun1250HeuristicSafe": false,
+          "spectralRadius": 0.950184,
+          "maxRootResidual": 1.57e-16,
+          "exactStable": true,
+          "empiricalMaxAmplitudeRatio": 1,
+          "empiricalTailAmplitudeRatio": 0.003639,
+          "empiricalStable": true,
+          "comparison": "conservative-safe"
+        },
+        {
+          "delay": 6,
+          "gain": 0.2,
+          "dampingA": 0.25,
+          "delayTimesGain": 1.2,
+          "jun1250HeuristicSafe": false,
+          "spectralRadius": 0.923544,
+          "maxRootResidual": 9.02e-17,
+          "exactStable": true,
+          "empiricalMaxAmplitudeRatio": 1,
+          "empiricalTailAmplitudeRatio": 0.000141,
+          "empiricalStable": true,
+          "comparison": "conservative-safe"
+        },
+        {
+          "delay": 6,
+          "gain": 0.35,
+          "dampingA": 0.25,
+          "delayTimesGain": 2.1,
+          "jun1250HeuristicSafe": false,
+          "spectralRadius": 0.987159,
+          "maxRootResidual": 1.67e-16,
+          "exactStable": true,
+          "empiricalMaxAmplitudeRatio": 1,
+          "empiricalTailAmplitudeRatio": 0.152928,
+          "empiricalStable": true,
+          "comparison": "conservative-safe"
+        }
+      ],
+      "boundaryCounterexamples": [
+        {
+          "delay": 0,
+          "gain": 1.85,
+          "dampingA": 0.25,
+          "delayTimesGain": 0,
+          "jun1250HeuristicSafe": true,
+          "spectralRadius": 1.1,
+          "maxRootResidual": 0,
+          "exactStable": false,
+          "empiricalMaxAmplitudeRatio": 623700.2558,
+          "empiricalTailAmplitudeRatio": 623700.255774,
+          "empiricalStable": false,
+          "comparison": "false-safe"
+        },
+        {
+          "delay": 2,
+          "gain": 0.05,
+          "dampingA": -0.1,
+          "delayTimesGain": 0.1,
+          "jun1250HeuristicSafe": true,
+          "spectralRadius": 1.055085,
+          "maxRootResidual": 1.39e-17,
+          "exactStable": false,
+          "empiricalMaxAmplitudeRatio": 1990.0523,
+          "empiricalTailAmplitudeRatio": 1990.052292,
+          "empiricalStable": false,
+          "comparison": "false-safe"
+        }
+      ],
+      "honestFindingJa": "既定グリッド (a=0.25, K∈[0.1..1.0]) では一致 30/36、conservative-safe 6 件、false-safe 0 件。ただしグリッド外 (delay=0, K>=1.75 の過剰補正や負減衰 a<0) では delay*gain < 1.0 でも発散する false-safe が成立するため、スペクトル半径 |z_max| < 1 検証が必須。"
+    },
+    "multiscaleRecovery": {
+      "logged": {
+        "horizonDays": 90,
+        "profiles": [
+          {
+            "profile": "lived-home",
+            "status": "computed",
+            "lambdaPerDay": 0.0012,
+            "slowRetentionAtHorizon": 0.788039,
+            "slowExponentialTermHalfLifeDays": 577.62,
+            "recoveryHalfLifeDays": 1.0275,
+            "basinDepthProxy": 0.603121
+          },
+          {
+            "profile": "transient",
+            "status": "computed",
+            "lambdaPerDay": 0.045,
+            "slowRetentionAtHorizon": 0.101478,
+            "slowExponentialTermHalfLifeDays": 15.4,
+            "recoveryHalfLifeDays": 1.8956,
+            "basinDepthProxy": 0.201386
+          },
+          {
+            "profile": "unlogged-revisit",
+            "status": "unidentifiable-unlogged-revisit",
+            "lambdaPerDay": null,
+            "slowRetentionAtHorizon": null,
+            "slowExponentialTermHalfLifeDays": null,
+            "recoveryHalfLifeDays": null,
+            "basinDepthProxy": null
+          }
+        ],
+        "livedHomeVsTransientSummary": {
+          "slowRetentionDelta": 0.686561,
+          "basinDepthRatio": 2.9949,
+          "recoveryHalfLifeRatio": 0.542
+        }
+      },
+      "unloggedGuardStatuses": [
+        {
+          "profile": "lived-home",
+          "status": "unidentifiable-unlogged-revisit"
+        },
+        {
+          "profile": "transient",
+          "status": "unidentifiable-unlogged-revisit"
+        },
+        {
+          "profile": "unlogged-revisit",
+          "status": "unidentifiable-unlogged-revisit"
+        }
+      ]
+    },
+    "interventionLeverage": {
+      "outcomeEquation": "Outcome = 0.40*D + 0.30*sigmoid(5*(1 - rho)) + 0.15*R_slow + 0.15*exp(-0.35*max(0, c*(1+R) - alpha))",
+      "individualDominated": {
+        "dominanceRatio": 0.793556,
+        "dominanceRegime": "individual-dominated",
+        "topLever": {
+          "leverId": "feedback_delay_tau",
+          "labelJa": "(d) フィードバック遅延 τ",
+          "locus": "field-or-loop",
+          "currentValue": 2,
+          "sensitivity": -0.085033,
+          "absSensitivity": 0.085033,
+          "beneficialDirection": "decrease",
+          "noteJa": "観測→応答ループの遅延短縮（スペクトル半径低減）",
+          "rank": 1
+        },
+        "individualAlphaAbs": 0.06553,
+        "fieldCouplingAbs": 0.06553,
+        "fieldBeatsIndividual": true,
+        "levers": [
+          {
+            "leverId": "feedback_delay_tau",
+            "labelJa": "(d) フィードバック遅延 τ",
+            "locus": "field-or-loop",
+            "currentValue": 2,
+            "sensitivity": -0.085033,
+            "absSensitivity": 0.085033,
+            "beneficialDirection": "decrease",
+            "noteJa": "観測→応答ループの遅延短縮（スペクトル半径低減）",
+            "rank": 1
+          },
+          {
+            "leverId": "individual_alpha",
+            "labelJa": "(a) 個人復元力 α",
+            "locus": "individual",
+            "currentValue": 1.8,
+            "sensitivity": 0.06553,
+            "absSensitivity": 0.06553,
+            "beneficialDirection": "increase",
+            "noteJa": "内的復元速度を上げる介入（個人側の努力・セルフケア相当の抽象係数）",
+            "rank": 2
+          },
+          {
+            "leverId": "field_coupling_c",
+            "labelJa": "(b) 場結合 c",
+            "locus": "field-or-loop",
+            "currentValue": 0.3,
+            "sensitivity": -0.06553,
+            "absSensitivity": 0.06553,
+            "beneficialDirection": "decrease",
+            "noteJa": "外部環境からの強制結合を調整する介入（場を変える側の抽象係数）",
+            "rank": 3
+          },
+          {
+            "leverId": "damping_gamma",
+            "labelJa": "(c) 減衰 γ",
+            "locus": "field-or-loop",
+            "currentValue": 0.35,
+            "sensitivity": 0.014298,
+            "absSensitivity": 0.014298,
+            "beneficialDirection": "increase",
+            "noteJa": "振動・過剰応答を抑える減衰パラメータ",
+            "rank": 4
+          },
+          {
+            "leverId": "place_memory_revisit",
+            "labelJa": "(e) 空間記憶 再訪問ログ",
+            "locus": "place-memory",
+            "currentValue": 3,
+            "sensitivity": 0.006481,
+            "absSensitivity": 0.006481,
+            "beneficialDirection": "increase",
+            "noteJa": "記録済み再訪問による遅い空間記憶 R(t) アンカー強化（unlogged は対象外）",
+            "rank": 5
+          }
+        ]
+      },
+      "fieldCaptured": {
+        "dominanceRatio": 0.11782,
+        "dominanceRegime": "field-captured",
+        "topLever": {
+          "leverId": "field_coupling_c",
+          "labelJa": "(b) 場結合 c",
+          "locus": "field-or-loop",
+          "currentValue": 1.6,
+          "sensitivity": -0.10372,
+          "absSensitivity": 0.10372,
+          "beneficialDirection": "decrease",
+          "noteJa": "外部環境からの強制結合を調整する介入（場を変える側の抽象係数）",
+          "rank": 1
+        },
+        "individualAlphaAbs": 0.049877,
+        "fieldCouplingAbs": 0.10372,
+        "fieldBeatsIndividual": true,
+        "levers": [
+          {
+            "leverId": "field_coupling_c",
+            "labelJa": "(b) 場結合 c",
+            "locus": "field-or-loop",
+            "currentValue": 1.6,
+            "sensitivity": -0.10372,
+            "absSensitivity": 0.10372,
+            "beneficialDirection": "decrease",
+            "noteJa": "外部環境からの強制結合を調整する介入（場を変える側の抽象係数）",
+            "rank": 1
+          },
+          {
+            "leverId": "feedback_delay_tau",
+            "labelJa": "(d) フィードバック遅延 τ",
+            "locus": "field-or-loop",
+            "currentValue": 3,
+            "sensitivity": -0.060962,
+            "absSensitivity": 0.060962,
+            "beneficialDirection": "decrease",
+            "noteJa": "観測→応答ループの遅延短縮（スペクトル半径低減）",
+            "rank": 2
+          },
+          {
+            "leverId": "individual_alpha",
+            "labelJa": "(a) 個人復元力 α",
+            "locus": "individual",
+            "currentValue": 0.35,
+            "sensitivity": 0.049877,
+            "absSensitivity": 0.049877,
+            "beneficialDirection": "increase",
+            "noteJa": "内的復元速度を上げる介入（個人側の努力・セルフケア相当の抽象係数）",
+            "rank": 3
+          },
+          {
+            "leverId": "damping_gamma",
+            "labelJa": "(c) 減衰 γ",
+            "locus": "field-or-loop",
+            "currentValue": 0.25,
+            "sensitivity": 0.017046,
+            "absSensitivity": 0.017046,
+            "beneficialDirection": "increase",
+            "noteJa": "振動・過剰応答を抑える減衰パラメータ",
+            "rank": 4
+          },
+          {
+            "leverId": "place_memory_revisit",
+            "labelJa": "(e) 空間記憶 再訪問ログ",
+            "locus": "place-memory",
+            "currentValue": 2,
+            "sensitivity": 0.004622,
+            "absSensitivity": 0.004622,
+            "beneficialDirection": "increase",
+            "noteJa": "記録済み再訪問による遅い空間記憶 R(t) アンカー強化（unlogged は対象外）",
+            "rank": 5
+          }
+        ]
+      }
+    }
+  },
+  "sourceSha256": {
+    "src/lib/power-of-dynamics.ts": "307a4f29ac7444fed8eab47da51e476d9f3da8ba9bd055a93801cd19b90a2c28",
+    "src/lib/spirit-deck-layers.ts": "ae3d7c197a67f2464919fbd2b935cc42e0056309955a405a3d8ea28f46ace826",
+    "src/components/SpiritDeckFieldView.tsx": "1224225c00d5ee04eb55c3adcdd3377f4fb11784edcbc7ed7a17ae63755b3cdf",
+    "src/styles/spirit-theme.css": "6a3edd735802d3445f3cf8e1e572eb8da65b10ad590c6d84bfda76258f896673",
+    "src/test/power-of-dynamics.test.ts": "2fa96aab5fa70930c3aed4b0f44113cfc91ac460f6e63287ce52188f57bef310"
+  }
+}

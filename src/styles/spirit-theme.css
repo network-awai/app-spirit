@@ -402,6 +402,237 @@
     padding: 0.75rem;
   }
 
+  /* Ink & Washi academic monograph palette for @osdk/react × deck.gl view (AWAI-4700 / JUN-1904) */
+  .spirit-deck-root {
+    --washi-paper: #faf8f4;
+    --washi-surface: #f2eee6;
+    --washi-sumi: #1c1b18;
+    --washi-muted: #57534e;
+    --washi-vermilion: #c2410c;
+    --washi-slate: #334155;
+    --washi-jade: #15803d;
+    --washi-border: #d6cfc2;
+
+    background: var(--washi-paper);
+    color: var(--washi-sumi);
+    border: 1px solid var(--washi-border);
+    border-radius: var(--itonami-radius-md);
+    padding: 1.1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+  }
+
+  .spirit-deck-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.75rem;
+    border-bottom: 1px solid var(--washi-border);
+    padding-bottom: 0.75rem;
+  }
+
+  .spirit-deck-title {
+    margin: 0 0 0.2rem 0;
+    font-size: 1.15rem;
+    color: var(--washi-sumi);
+  }
+
+  .spirit-deck-subtitle {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--washi-muted);
+  }
+
+  .spirit-deck-mode-btn {
+    min-height: var(--itonami-tap-target-min);
+    padding: 0.5rem 0.95rem;
+    border: 1px solid var(--washi-slate);
+    border-radius: var(--itonami-radius-sm);
+    background: var(--washi-surface);
+    color: var(--washi-sumi);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .spirit-deck-mode-btn.is-active {
+    background: var(--washi-sumi);
+    color: var(--washi-paper);
+    border-color: var(--washi-sumi);
+  }
+
+  .spirit-deck-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+    align-items: flex-end;
+    padding: 0.75rem;
+    background: var(--washi-surface);
+    border: 1px solid var(--washi-border);
+    border-radius: var(--itonami-radius-sm);
+  }
+
+  .spirit-deck-controls .spirit-select {
+    background: var(--washi-paper);
+    color: var(--washi-sumi);
+    border-color: var(--washi-slate);
+  }
+
+  .spirit-deck-checkbox {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: var(--itonami-tap-target-min);
+    font-size: 0.9rem;
+    color: var(--washi-sumi);
+    cursor: pointer;
+  }
+
+  .spirit-deck-range {
+    min-height: var(--itonami-tap-target-min);
+    accent-color: var(--washi-vermilion);
+    cursor: pointer;
+  }
+
+  .spirit-deck-envelope,
+  .spirit-deck-status-chip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-left: auto;
+    padding: 0.4rem 0.65rem;
+    border: 1px solid var(--washi-border);
+    border-radius: var(--itonami-radius-sm);
+    background: var(--washi-paper);
+    font-size: 0.82rem;
+  }
+
+  .spirit-deck-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.18rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    border: 1px solid currentColor;
+  }
+
+  .spirit-deck-badge-jade {
+    color: var(--washi-jade);
+    background: #ecfdf3;
+  }
+
+  .spirit-deck-badge-warn {
+    color: #92400e;
+    background: #fffbeb;
+  }
+
+  .spirit-deck-badge-vermilion {
+    color: var(--washi-vermilion);
+    background: #fff1eb;
+  }
+
+  .spirit-deck-viewport-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.65rem;
+  }
+
+  .spirit-deck-canvas-container {
+    border: 1px solid var(--washi-border);
+    border-radius: var(--itonami-radius-sm);
+    overflow: hidden;
+    background: var(--washi-paper);
+  }
+
+  .spirit-deck-fallback-wrap {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .spirit-deck-fallback-banner {
+    padding: 0.45rem 0.75rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--washi-slate);
+    background: var(--washi-surface);
+    border-bottom: 1px solid var(--washi-border);
+  }
+
+  .spirit-deck-svg {
+    display: block;
+    max-height: 420px;
+  }
+
+  .spirit-deck-details {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .spirit-deck-note {
+    padding: 0.7rem 0.9rem;
+    font-size: 0.86rem;
+    background: var(--washi-surface);
+    border-left: 4px solid var(--washi-slate);
+    border-radius: var(--itonami-radius-sm);
+    color: var(--washi-sumi);
+  }
+
+  .spirit-deck-note.is-warn {
+    border-left-color: var(--washi-vermilion);
+    background: #fff1eb;
+  }
+
+  .spirit-deck-card {
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--washi-border);
+    border-radius: var(--itonami-radius-sm);
+    background: var(--washi-paper);
+    color: var(--washi-sumi);
+  }
+
+  .spirit-deck-card h3 {
+    margin: 0 0 0.55rem 0;
+    font-size: 0.98rem;
+  }
+
+  .spirit-deck-card .spirit-table th {
+    background: var(--washi-surface);
+    color: var(--washi-sumi);
+    border-bottom-color: var(--washi-border);
+  }
+
+  .spirit-deck-card .spirit-table td {
+    border-bottom-color: var(--washi-border);
+    color: var(--washi-sumi);
+  }
+
+  .spirit-deck-dim-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 0.45rem;
+  }
+
+  .spirit-deck-dim-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.45rem 0.65rem;
+    border: 1px solid var(--washi-border);
+    border-radius: var(--itonami-radius-sm);
+    background: var(--washi-surface);
+    font-size: 0.86rem;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     * {
       transition-duration: 0.01ms !important;

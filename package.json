@@ -21,6 +21,9 @@
     "tauri:test": "cargo test --manifest-path src-tauri/Cargo.toml"
   },
   "dependencies": {
+    "@deck.gl/core": "9.4.2",
+    "@deck.gl/layers": "9.4.2",
+    "@deck.gl/react": "9.4.2",
     "@osdk/api": "2.96.0",
     "@osdk/client": "2.96.0",
     "@osdk/foundry.admin": "2.90.0",

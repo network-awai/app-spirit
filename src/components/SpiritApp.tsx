@@ -43,8 +43,9 @@ import {
   type SpiritValidationPreview,
 } from "./SpiritActionConfirmDialog";
 import { SpiritManifoldCanvas, type ManifoldNodeView } from "./SpiritManifoldCanvas";
+import { SpiritDeckFieldView } from "./SpiritDeckFieldView";
 
-type TabKey = "spirit" | "wellbecoming" | "attunement" | "places" | "research";
+type TabKey = "spirit" | "wellbecoming" | "attunement" | "places" | "research" | "deck";
 
 const TAB_ITEMS: ReadonlyArray<{ key: TabKey; label: string }> = [
   { key: "spirit", label: "Spirit 3D 可視化" },
@@ -52,6 +53,7 @@ const TAB_ITEMS: ReadonlyArray<{ key: TabKey; label: string }> = [
   { key: "attunement", label: "OSDK 整えコンテキスト" },
   { key: "places", label: "家・空間の記憶 (Spirit 残留)" },
   { key: "research", label: "Research 整理 & OSDK 監査" },
+  { key: "deck", label: "個人面×場の力 (deck.gl)" },
 ];
 
 type Row = Record<string, unknown>;
@@ -131,6 +133,7 @@ export function SpiritApp({ bundle }: SpiritAppProps) {
     attunement: null,
     places: null,
     research: null,
+    deck: null,
   });
 
   const stagesQuery = useOsdkObjects(SpiritResearchStage, { pageSize: 50 });
@@ -1336,6 +1339,27 @@ export function SpiritApp({ bundle }: SpiritAppProps) {
               </div>
             </div>
           </div>
+        )}
+      </section>
+
+      {/* TAB 6: 個人面×場の力 (deck.gl) */}
+      <section
+        id="spirit-panel-deck"
+        role="tabpanel"
+        aria-labelledby="spirit-tab-deck"
+        hidden={tab !== "deck"}
+      >
+        {tab === "deck" && (
+          <SpiritDeckFieldView
+            nodes={data.nodes}
+            dimensions={data.dimensions}
+            assessments={data.assessments}
+            places={data.places}
+            imprints={data.imprints}
+            resonances={data.resonances}
+            revisitLogStatus={revisitLogStatus}
+            onRevisitLogStatusChange={setRevisitLogStatus}
+          />
         )}
       </section>
     </div>
